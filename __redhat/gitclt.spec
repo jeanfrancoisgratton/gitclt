@@ -55,6 +55,13 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Tue Dec 01 2026 Binary package builder <builder@famillegratton.net> 1.10.0-1
+- feature: added release download-asset and release recreate
+- housekeeping: version bump, builddeps update
+- Merge branch 'main' into develop
+- chore: update changelog for 1.9.0-1
+- chore: update changelog for 1.8.0-1
+
 * Thu Nov 12 2026 Binary package builder <builder@famillegratton.net> 1.9.0-1
 - feature: branch ls and get show parent, upstream, default-branch comparison, CI state and open pull requests
 - breaking: re-aligned gitclt with the refactored gitoperationslib
