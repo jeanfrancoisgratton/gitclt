@@ -94,7 +94,7 @@ var releaseAssetsCmd = &cobra.Command{
 
 var releaseDeleteAssetsCmd = &cobra.Command{
 	Use:     "delete-assets [<REPO>] <TAG> <ASSET>...",
-	Aliases: []string{"rma", "dla"},
+	Aliases: []string{"rma"},
 	Example: "  gitclt release delete-assets [-c CONNECTION] [-o OWNER] [-y] [<REPO>] <TAG> <ASSET>...\n" +
 		"  gitclt rel rma myrepo v1.2.0 pkg-1.2.0.x86_64.rpm pkg_1.2.0_amd64.deb",
 	Short: "Deletes files attached to the release of a tag; Forgejo and GitHub only",
@@ -148,9 +148,45 @@ The run stops at the first failure; the releases published before it stay publis
 	},
 }
 
+var releaseDownloadAssetCmd = &cobra.Command{
+	Use:     "download-asset [-o OWNER] [-t TEMPDIR] [<REPO>] <TAG> ASSET [ASSET2 .. ASSETn]",
+	Aliases: []string{"dla"},
+	Example: "  gitclt release download-asset [-a] [-t TEMPDIR] [-o OWNER] [-c CONNECTION] [-o OWNER] [<REPO>] <TAG>...ASSET1 [.. ASSETn]",
+	Short:   "Download the asset ASSET from the repo:tag and write them to a file",
+	Long: `Multiple assets can be specified. If the -a flag is set, all assets will be downloaded.
+The -t flag can be used to specify a directory where to download the assets to.`,
+	Args: cobra.MinimumNArgs(2),
+	Run: func(cmd *cobra.Command, args []string) {
+		repo, rest := splitRepo(args, 1)
+		if releases.AllAssets {
+			rest = []string{rest[0], ""}
+		}
+		if _, e := releases.DownloadAsset(repo, rest[0], rest[1:]); e != nil {
+			printTargetsError(e)
+		}
+	},
+}
+
+var releaseRecreateCmd = &cobra.Command{
+	Use:     "recreate [-o OWNER] [<REPO>] <TAG> FILE [FILE2 .. FILEn]",
+	Aliases: []string{"refresh"},
+	Example: "  gitclt release recreate [-c CONNECTION] [-o OWNER] [-t TEMPDIR] [<REPO>] <TAG>...ASSET1 [.. ASSETn]",
+	Short:   "Recreate the release: download its current assets, deletes it and re-uploads the assets with new assets added",
+	Long: `Multiple assets can be specified. If the -t flag is set, all assets will be downloaded in the specified directory.
+This is a way to add new assets in an existing release. The release gets deleted and recreated with new assets added.
+This is a workaround as there is no API calls in Github or Forgejo to add assets in an existing release.`,
+	Args: cobra.MinimumNArgs(2),
+	Run: func(cmd *cobra.Command, args []string) {
+		repo, rest := splitRepo(args, 1)
+		if e := releases.RecreateRelease(repo, rest[0], rest[1:]); e != nil {
+			printTargetsError(e)
+		}
+	},
+}
+
 func init() {
 	releaseCmd.AddCommand(releaseUploadCmd, releaseListCmd, releaseDeleteCmd, releaseAssetsCmd, releaseDeleteAssetsCmd,
-		releaseEditCmd, releasePublishCmd)
+		releaseEditCmd, releasePublishCmd, releaseDownloadAssetCmd)
 
 	releaseCmd.PersistentFlags().StringVarP(&releases.OwnerOrg, "owner", "o", "", ownerFlagHelp)
 	releaseUploadCmd.Flags().BoolVar(&releases.CreateRelease, "create", false, "create the release if the tag has none (the tag must already be on the server)")
@@ -161,13 +197,15 @@ func init() {
 	releaseAssetsCmd.Flags().BoolVarP(&releases.JSONoutput, "json", "j", false, "output as JSON")
 	releaseDeleteCmd.Flags().BoolVarP(&releases.AssumeYes, "yes", "y", false, "confirm deletion")
 	releaseDeleteAssetsCmd.Flags().BoolVarP(&releases.AssumeYes, "yes", "y", false, "confirm deletion")
-
 	releaseEditCmd.Flags().StringVar(&releases.EditTitle, "title", "", "title of the release")
 	releaseEditCmd.Flags().StringVar(&releases.EditNotes, "notes", "", "release notes (Markdown)")
 	releaseEditCmd.Flags().StringVar(&releases.EditNotesFile, "notes-file", "", "read the release notes from this file")
 	releaseEditCmd.Flags().BoolVar(&releases.EditDraft, "draft", false, "make the release a draft (--draft=false publishes it)")
 	releaseEditCmd.Flags().BoolVar(&releases.EditPrerelease, "prerelease", false, "mark the release as a prerelease (--prerelease=false reverts it)")
 	releaseEditCmd.MarkFlagsMutuallyExclusive("notes", "notes-file")
+	releaseDownloadAssetCmd.Flags().BoolVarP(&releases.AllAssets, "all", "a", false, "download all assets")
+	releaseDownloadAssetCmd.Flags().StringVarP(&releases.OutputTempDir, "tempdir", "t", ".", "temp directory to download the assets")
+	releaseRecreateCmd.Flags().StringVarP(&releases.OutputTempDir, "tempdir", "t", ".", "temp directory to download the assets")
 
 	addHelp(releaseCmd, repoInferenceHelp)
 	addHelp(releaseDeleteCmd, confirmNamesRepoHelp)

@@ -4,8 +4,8 @@ go 1.27.4
 
 require (
 	github.com/jeanfrancoisgratton/customError/v3 v3.1.1
-	github.com/jeanfrancoisgratton/gitoperationslib v1.9.0
-	github.com/jeanfrancoisgratton/helperFunctions/v5 v5.9.1
+	github.com/jeanfrancoisgratton/gitoperationslib v1.10.0
+	github.com/jeanfrancoisgratton/helperFunctions/v5 v5.10.1
 	github.com/jedib0t/go-pretty/v6 v6.9.3
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
@@ -13,7 +13,7 @@ require (
 )
 
 require (
-	charm.land/lipgloss/v2 v2.0.6 // indirect
+	charm.land/lipgloss/v2 v2.1.1 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/ultraviolet v0.0.0-20261125122737-8ed499892fb4 // indirect
 	github.com/charmbracelet/x/ansi v0.12.0 // indirect

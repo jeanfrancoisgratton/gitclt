@@ -52,14 +52,14 @@ func renderReleaseTable(list []gol.Release) {
 
 func renderAssetTable(list []gol.Asset) {
 	t := table.NewWriter()
-	t.AppendHeader(table.Row{"Asset", "Size", "Downloads", "Uploaded"})
+	t.AppendHeader(table.Row{"Asset", "Asset ID", "Size", "Downloads", "Uploaded"})
 	for _, a := range list {
 		// Forgejo's external assets are links: no size of their own
 		size := humanSize(a.Size)
 		if a.External {
 			size = "external"
 		}
-		t.AppendRow(table.Row{a.Name, size, fmt.Sprint(a.DownloadCount), date(a.CreatedAt)})
+		t.AppendRow(table.Row{a.Name, a.ID, size, fmt.Sprint(a.DownloadCount), date(a.CreatedAt)})
 	}
 	t.SetStyle(table.StyleColoredBlackOnYellowWhite)
 	t.Style().Format.Header = text.FormatDefault

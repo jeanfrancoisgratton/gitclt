@@ -24,6 +24,10 @@ var EditNotesFile = ""
 var EditDraft = false
 var EditPrerelease = false
 
+// release download-asset and release recreate
+var AllAssets = false
+var OutputTempDir = "."
+
 // A local file to upload, already checked; name is what the asset will be called
 type localFile struct {
 	path, name string
