@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026.12.03
+
+### Added
+
+- `release recreate` has indeed been added in the previous release, but its actual command variable has never been registered in `releaseCmd` (file: `src/cmd/release_commands.go`)
+
+
+### Changed
+
+- `release recreate`, right above, has been renamed to `release refresh`, the `recreate` verb has been kept as an alias
+
+
+## [1.10.0] - 2026.12.01
+
+### Added
+
+- new command to download binary assets off a given release/tag: `release download-asset` (multiple assets can ben download in a single call, the verb is a bit of a misnomer)
+- new command to add assets into an already-existing tag/release, `release recreate`; its reasoning is explained, below.
+
+#### *Why release recreate*
+
+
 ## [1.9.0] - 2026-11-12
 
 ### Added
