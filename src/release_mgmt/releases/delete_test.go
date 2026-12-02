@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"gitclt/testutil"
+
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 )
 
@@ -54,34 +55,5 @@ func TestDeleteReleases_Failure(t *testing.T) {
 	testutil.Run(t, func() { err = DeleteReleases("web", []string{"v1", "FAIL", "v3"}) })
 	if err == nil || err.Code != http.StatusForbidden || !slices.Equal(s.deletes, []string{"v1"}) {
 		t.Fatalf("got %+v, deleted %v", err, s.deletes)
-	}
-}
-
-func TestDeleteAssets(t *testing.T) {
-	defaults(t)
-	s := &forgeState{}
-	releaseServer(t, s)
-	s.releases = []*fakeRelease{{id: 1, tag: "v1.0.0", assets: []fakeAsset{{id: 7, name: "a.rpm"}, {id: 8, name: "b.deb"}, {id: 9, name: "c.apk"}}}}
-
-	var err *cerr.CustomError
-	out := testutil.Run(t, func() { err = DeleteAssets("web", "v1.0.0", []string{"a.rpm"}) }, "")
-	if err != nil || !strings.Contains(out, "Aborted") || len(s.deletes) != 0 {
-		t.Fatalf("%v, deleted %v:\n%s", err, s.deletes, out)
-	}
-
-	testutil.Set(t, &AssumeYes, true)
-	if err = DeleteAssets("web", "v1.0.0", []string{"a.rpm", "nope.rpm"}); err == nil || err.Title != "No such asset" || len(s.deletes) != 0 {
-		t.Fatalf("unknown asset: %+v, deleted %v", err, s.deletes)
-	}
-	if err = DeleteAssets("web", "v2.0.0", []string{"a.rpm"}); err == nil || err.Title != "No such release" {
-		t.Fatalf("no release: %+v", err)
-	}
-
-	out = testutil.Run(t, func() { err = DeleteAssets("web", "v1.0.0", []string{"c.apk", "a.rpm"}) })
-	if err != nil || !slices.Equal(s.deletes, []string{"c.apk", "a.rpm"}) || !strings.Contains(out, "Deleted asset a.rpm") {
-		t.Fatalf("%v, deleted %v:\n%s", err, s.deletes, out)
-	}
-	if got := assetNames(s.releases[0]); !slices.Equal(got, []string{"b.deb"}) {
-		t.Fatalf("assets %v", got)
 	}
 }

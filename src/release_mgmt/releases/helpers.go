@@ -12,11 +12,34 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
 	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
 )
+
+// Deletion cannot be undone; ask unless --yes was passed
+func confirm(question string) bool {
+	if AssumeYes {
+		return true
+	}
+	a := strings.ToLower(strings.TrimSpace(hf.GetStringValFromPrompt(hftx.WarningSign(question))))
+	return a == "y" || a == "yes"
+}
+
+// unique drops repeated arguments, keeping the first occurrence's order
+func unique(args []string) []string {
+	out := make([]string, 0, len(args))
+	for _, a := range args {
+		if !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
 
 // saveAssetToFile streams a single release asset to a local binary file and closes handles immediately upon completion.
 func saveAssetToFile(ctx context.Context, rels gol.Releases, owner, repo, tag, assetName string) *cerr.CustomError {

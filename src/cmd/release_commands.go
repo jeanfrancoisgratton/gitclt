@@ -167,23 +167,6 @@ The -t flag can be used to specify a directory where to download the assets to.`
 	},
 }
 
-var releaseRecreateCmd = &cobra.Command{
-	Use:     "recreate [-o OWNER] [<REPO>] <TAG> FILE [FILE2 .. FILEn]",
-	Aliases: []string{"refresh"},
-	Example: "  gitclt release recreate [-c CONNECTION] [-o OWNER] [-t TEMPDIR] [<REPO>] <TAG>...ASSET1 [.. ASSETn]",
-	Short:   "Recreate the release: download its current assets, deletes it and re-uploads the assets with new assets added",
-	Long: `Multiple assets can be specified. If the -t flag is set, all assets will be downloaded in the specified directory.
-This is a way to add new assets in an existing release. The release gets deleted and recreated with new assets added.
-This is a workaround as there is no API calls in Github or Forgejo to add assets in an existing release.`,
-	Args: cobra.MinimumNArgs(2),
-	Run: func(cmd *cobra.Command, args []string) {
-		repo, rest := splitRepo(args, 1)
-		if e := releases.RecreateRelease(repo, rest[0], rest[1:]); e != nil {
-			printTargetsError(e)
-		}
-	},
-}
-
 func init() {
 	releaseCmd.AddCommand(releaseUploadCmd, releaseListCmd, releaseDeleteCmd, releaseAssetsCmd, releaseDeleteAssetsCmd,
 		releaseEditCmd, releasePublishCmd, releaseDownloadAssetCmd)
@@ -205,7 +188,6 @@ func init() {
 	releaseEditCmd.MarkFlagsMutuallyExclusive("notes", "notes-file")
 	releaseDownloadAssetCmd.Flags().BoolVarP(&releases.AllAssets, "all", "a", false, "download all assets")
 	releaseDownloadAssetCmd.Flags().StringVarP(&releases.OutputTempDir, "tempdir", "t", ".", "temp directory to download the assets")
-	releaseRecreateCmd.Flags().StringVarP(&releases.OutputTempDir, "tempdir", "t", ".", "temp directory to download the assets")
 
 	addHelp(releaseCmd, repoInferenceHelp)
 	addHelp(releaseDeleteCmd, confirmNamesRepoHelp)
