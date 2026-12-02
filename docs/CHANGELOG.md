@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.10.1] - 2026.12.03
+## [1.11.0] - 2026.12.03
 
 ### Added
 
@@ -14,7 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `release recreate`, right above, has been renamed to `release refresh`, the `recreate` verb has been kept as an alias
+- `delete-asset` and its test files have been moved in their own separate files instead of sitting in `src/release_mgmt/releases/delete[_test].go`
+
+### Removed
+
+- `release recreate`, just created in 1.10.0. While the command did work as expected, its functionalities were already managed in an efficient way with `release upload --replace` : all you needed was to add the assets you wish to add on top of the existing release. No extra calls and cost by Downloading the current release, delete it, upload it again with extra assets.
 
 
 ## [1.10.0] - 2026.12.01
@@ -24,7 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - new command to download binary assets off a given release/tag: `release download-asset` (multiple assets can ben download in a single call, the verb is a bit of a misnomer)
 - new command to add assets into an already-existing tag/release, `release recreate`; its reasoning is explained, below.
 
-#### *Why release recreate*
+#### *Why release add-asset*
+Both Forgejo's and GitHub's APIs lack an API call to add assets into an already existing tag or release. This means that to simply add an asset, a lot of work needs to be done, under the hood:
+1) download all assets from the specified release
+2) delete the release
+3) recreate it, upload the assets that existed prior to the current operations, adding in the same command the to-be-added assets as well
+
 
 
 ## [1.9.0] - 2026-11-12
