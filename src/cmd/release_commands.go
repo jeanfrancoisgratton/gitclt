@@ -7,7 +7,7 @@ package cmd
 
 import (
 	"fmt"
-	"gitclt/release_mgmt/releases"
+	"gitclt/releases"
 
 	"github.com/spf13/cobra"
 )

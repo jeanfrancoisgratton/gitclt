@@ -5,7 +5,7 @@ package cmd
 
 import (
 	"bytes"
-	"gitclt/issue_mgmt/issues"
+	"gitclt/issues"
 	"gitclt/repo_mgmt/webhooks"
 	"regexp"
 	"slices"

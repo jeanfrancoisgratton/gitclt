@@ -7,7 +7,7 @@ package cmd
 
 import (
 	"fmt"
-	"gitclt/tag_mgmt/tags"
+	"gitclt/tags"
 
 	"github.com/spf13/cobra"
 )

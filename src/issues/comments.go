@@ -1,6 +1,6 @@
 // gitclt
 // Written by J.F. Gratton <jean-francois@famillegratton.net>
-// Original filename: src/issue_mgmt/issues/comments.go
+// Original filename: src/issues/comments.go
 // Original timestamp : 2026.11.06 14:00:00
 
 package issues

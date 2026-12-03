@@ -7,7 +7,7 @@ package cmd
 
 import (
 	"fmt"
-	"gitclt/pr_mgmt/pullrequests"
+	"gitclt/pullrequests"
 
 	"github.com/spf13/cobra"
 )

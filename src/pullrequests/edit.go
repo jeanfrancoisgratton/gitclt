@@ -1,6 +1,6 @@
 // gitclt
 // Written by J.F. Gratton <jean-francois@famillegratton.net>
-// Original filename: src/pr_mgmt/pullrequests/edit.go
+// Original filename: src/pullrequests/edit.go
 // Original timestamp : 2026.10.30 01:00:00
 
 package pullrequests

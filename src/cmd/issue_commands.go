@@ -7,7 +7,7 @@ package cmd
 
 import (
 	"fmt"
-	"gitclt/issue_mgmt/issues"
+	"gitclt/issues"
 
 	"github.com/spf13/cobra"
 )
