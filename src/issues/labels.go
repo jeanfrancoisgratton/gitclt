@@ -58,7 +58,7 @@ func labelError(title string, e error) *cerr.CustomError {
 
 // orgLabels returns the interface to an organization's labels; only Forgejo has them
 func orgLabels(c *forge.Client) (gol.OrgLabels, *cerr.CustomError) {
-	if ce := c.Require(gol.CapOrgLabels, "organization labels only exist on Forgejo"); ce != nil {
+	if ce := c.Require(gol.CapOrgLabels, "organization labels only exist on Forgejo and GitLab (groups)"); ce != nil {
 		return nil, ce
 	}
 	return c.Orgs().Labels(), nil

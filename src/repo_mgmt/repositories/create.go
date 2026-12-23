@@ -18,14 +18,14 @@ import (
 
 // createBranch decides the default branch to ask for: --default-branch when given (a forge that cannot set it refuses it),
 // else develop, unless the forge cannot set it: GitHub never can at creation (it uses the account's or organization's
-// setting), and an empty Bitbucket repository has no branch yet
+// setting), and an empty Bitbucket or GitLab repository has no branch yet
 func createBranch(backend gitoperationslib.Backend) string {
 	switch {
 	case RepoDefaultBranch != "":
 		return RepoDefaultBranch
 	case backend == gitoperationslib.BackendGitHub:
 		return ""
-	case backend == gitoperationslib.BackendBitbucket && !InitializeRepo:
+	case (backend == gitoperationslib.BackendBitbucket || backend == gitoperationslib.BackendGitLab) && !InitializeRepo:
 		return ""
 	}
 	return "develop"

@@ -3,7 +3,7 @@
 
 # gitclt
 ___
-`gitclt` is a CLI client for Forgejo, GitHub (github.com, as well as GitHub Enterprise Server) and Bitbucket Cloud.<br>
+`gitclt` is a CLI client for Forgejo, GitHub (github.com, as well as GitHub Enterprise Server), Bitbucket Cloud and GitLab (gitlab.com, as well as self-managed instances).<br>
 It is meant to handle the usual git server tasks from the command line: repositories, branches, tags, releases, users, orgs, etc.<br>
 It is a front-end to [gitoperationslib](https://github.com/jeanfrancoisgratton/gitoperationslib), which does the actual talking to the forges. Forgejo servers must run version 15.0.0 or later.
 
@@ -71,20 +71,22 @@ The file looks a lot like `$HOME/.docker/config.json`:
 }
 ```
 
-- `servertype` is `forgejo`, `github` or `bitbucket`
+- `servertype` is `forgejo`, `github`, `bitbucket` or `gitlab`
 - `url` is the server URL, as you'd type it in a browser. The API URL is derived from it:
   - Forgejo: `URL/api/v1` (`url` may also be a sub-path install, ex: `https://example.com/forgejo`)
   - github.com: `https://api.github.com`
   - any other host with `servertype: github` is treated as GitHub Enterprise Server: `URL/api/v3`
   - bitbucket.org: `https://api.bitbucket.org/2.0`. Only Bitbucket Cloud is supported (not Bitbucket Data Center / Server); any other host with `servertype: bitbucket` is used as the API root itself (ex: a proxy)
+  - gitlab.com: `https://gitlab.com/api/v4`; any other host with `servertype: gitlab` is a self-managed instance: `URL/api/v4`, `url` including the instance's relative root if it has one (ex: `https://example.com/gitlab`)
 - You need either a token, or a username + password pair. When both are present, **the token always wins**
-- GitHub no longer accepts passwords on its REST API: a GitHub connection needs a token
+- GitHub no longer accepts passwords on its REST API, and GitLab's never did: a GitHub or GitLab connection needs a token (on GitLab, a personal, group or project access token with the `api` scope)
 - Bitbucket accepts two kinds of tokens in `token`:
   - a workspace / project / repository access token (`ATCTT...`): sent as a bearer token, no username needed
   - an Atlassian API token with Bitbucket scopes (`ATATT...`): Bitbucket only accepts it with basic auth, so `username` **must** be your Atlassian account e-mail
   - without a token, `username` + `password` (an API token or an app password) are used as is
-- `owner` (optional) is the default owner of the repositories the `repo` and `branch` commands work on: a user, an organization, or a Bitbucket workspace. The owner is, in this order: the `-o`, `--owner` flag, the connection's `owner`, its `username` (unless it is an e-mail), and finally whom the server says the credentials belong to
+- `owner` (optional) is the default owner of the repositories the `repo` and `branch` commands work on: a user, an organization, a Bitbucket workspace, or a GitLab group (nested at any depth: `acme/platform`). The owner is, in this order: the `-o`, `--owner` flag, the connection's `owner`, its `username` (unless it is an e-mail), and finally whom the server says the credentials belong to
 - On Bitbucket, repository owners are **workspaces**, and the `username` is an e-mail: set `owner` to your workspace, or pass `-o` every time. Bitbucket Cloud has no releases, no tag protection, and no issue tracker anymore: those commands will report that the feature is not supported
+- On GitLab, owners are users or groups, and groups nest: `acme/platform/backend` is the repository (project) `backend` of the subgroup `acme/platform`, so `-o acme/platform backend`, or nothing from inside a clone (see [working from inside a clone](#working-from-inside-a-clone)). Pull requests are GitLab's merge requests, numbered apart from issues. GitLab has no teams, no branch renaming, no draft releases and no prereleases; workflow runs, runners, access tokens, account and administration commands are not available on GitLab yet: those commands report that the feature is not supported
 - On Bitbucket, users are known by display name, nickname, account ID or `{UUID}`, not by workspace nor e-mail: this applies wherever a command takes a user (`--push-users`, `--merge-users`, `pr` reviewers). `gitclt user whoami -x` shows yours; quote a name with spaces
 - Two-factor authentication only concerns password logins on Forgejo, as a token needs no code; so a connection storing a token only meets it on `token create` and `token delete`, which Forgejo refuses with a token. The code is passed with `--otp CODE`, or asked for if the server needs one and there is a terminal; without a terminal, the command fails, and tells you to pass `--otp`. A code lasts 30 to 60 seconds: if a long run outlasts it, a new one is asked for, or without a terminal, the run stops when the server refuses the old one. Forgejo's API does not tell which accounts have two-factor authentication, nor lets it be managed
 - Tokens and passwords are encrypted when the tool writes the file. You can still hand-edit the file with cleartext secrets; they will get encrypted the next time the tool saves the registry
@@ -118,7 +120,7 @@ gitclt pr close 12 13
 gitclt -c github tag ls       # the same clone, as seen on GitHub
 ```
 
-- **The connection picks the remote.** Only the remotes on the connection's server count, the SSH host and port being ignored (`ssh.bitbucket.org` is Bitbucket, and `git.example.net:9722` is `https://git.example.net:3000`). A clone with remotes on three forges therefore follows `-c`. If several remotes are on that server, `origin` wins; if none is `origin` and they point to different repositories, the command stops and asks for the name.
+- **The connection picks the remote.** Only the remotes on the connection's server count, the SSH host and port being ignored (`ssh.bitbucket.org` is Bitbucket, and `git.example.net:9722` is `https://git.example.net:3000`). A clone with remotes on several forges therefore follows `-c`. On GitLab, the owner is everything before the repository's name in the remote's path (`git@gitlab.com:acme/platform/backend.git` is `backend` of `acme/platform`), less the instance's relative root in an HTTPS remote. If several remotes are on that server, `origin` wins; if none is `origin` and they point to different repositories, the command stops and asks for the name.
 - **No match, no guess.** Outside a clone, or with no remote on the connection's server (an SSH host alias, for example), the command stops with `Missing repository`: it never falls back on a repository of the same name elsewhere.
 - **`-o` still wins** for the owner. A repository named on the command line keeps the usual owner (`-o`, the connection's owner, your username), unless it is the current clone's: its owner then comes from the remote.
 - **Several targets.** `tag rm v1 v2` cannot be told from `tag rm myrepo v1`, so the first of two or more arguments stays the repository, as it always was: `v1` is then looked up as a repository, and nothing is deleted. Use `.` for the current clone's: `gitclt tag rm . v1 v2`, `gitclt release upload . v1.2.0 a.rpm b.deb`, `gitclt pr create . feature/x develop`. This applies wherever a command takes an open-ended list, or an optional last argument. Pull request and issue numbers, comment, webhook, run and artifact IDs are the exception, as a number is not taken for a repository: `gitclt pr close 12 13`, `gitclt issue close 12 13`, `gitclt webhook repo rm 5 6`. In return, `pr close`, `pr reopen`, `pr reviewers`, `issue close`, `issue reopen`, `issue delete`, `issue comment delete`, `issue milestone delete` and `webhook repo delete` cannot designate a repository with a numeric name.
@@ -152,31 +154,35 @@ Paged: `repo ls`, `history ls`, `history get`, `issue ls`, `issue get`, `issue c
 ### Repositories: `gitclt repo` (alias: `repository`)
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
-| `gitclt repo list [-o OWNER] [-s\|-S SORT] [-j]` (`ls`) | Lists all repositories visible to the connection's user (the connection's default owner does not apply here). `-o` limits the list to a user / organization (a workspace on Bitbucket); `-s` sorts on a column in descending order, `-S` in ascending order (its first letter is enough: `i`d, `o`wner, `r`epository, `c`reated, `u`pdated; default: descending on ID, or on Repository on Bitbucket, which has no repository IDs); `-j`, `--json` outputs JSON; `-q` outputs only the `owner/name` of each repo. The sort order applies to all three outputs |
+| `gitclt repo list [-o OWNER] [-s\|-S SORT] [-j]` (`ls`) | Lists all repositories visible to the connection's user (the connection's default owner does not apply here). `-o` limits the list to a user / organization (a workspace on Bitbucket, a group on GitLab, without its subgroups); `-s` sorts on a column in descending order, `-S` in ascending order (its first letter is enough: `i`d, `o`wner, `r`epository, `c`reated, `u`pdated; default: descending on ID, or on Repository on Bitbucket, which has no repository IDs); `-j`, `--json` outputs JSON; `-q` outputs only the `owner/name` of each repo. The sort order applies to all three outputs |
 | `gitclt repo info [-o OWNER] [-j] [<REPO>]` (`get`) | Shows the details of a repository, with its features and settings (see below) |
-| `gitclt repo create [-o OWNER] [flags] <REPO>` (`add`) | Creates a repository. `--description`, `--default-branch` (default: `develop`, where the forge can set it: GitHub cannot at creation, and uses your account's or organization's setting; Bitbucket only can with `--initialize`, as an empty repository has no branch yet; passing the flag anyway is refused there), `--public=false` for a private repo, `--template`, `--initialize` (creates it with a `.gitignore` and a `README.md`), `--actions=false` to create it without Actions (on by default; not sent to Bitbucket unless passed) |
+| `gitclt repo create [-o OWNER] [flags] <REPO>` (`add`) | Creates a repository. `--description`, `--default-branch` (default: `develop`, where the forge can set it: GitHub cannot at creation, and uses your account's or organization's setting; Bitbucket and GitLab only can with `--initialize`, as an empty repository has no branch yet; passing the flag anyway is refused there), `--public=false` for a private repo, `--template` (not on GitLab), `--initialize` (creates it with a `.gitignore` and a `README.md`; GitLab and Bitbucket have no gitignore templates: a `README.md` only), `--actions=false` to create it without Actions (on by default; not sent to Bitbucket unless passed) |
 | `gitclt repo delete [-o OWNER] [-y] <REPO>` (`rm`, `remove`) | Deletes a repository, with everything in it, after confirmation (`-y`, `--yes` skips it; without a terminal to ask on, the repository is not deleted unless `-y` is passed) |
 | `gitclt repo edit [-o OWNER] [flags] [<REPO>]` (`modify`, `update`) | Edits a repository; **only the flags passed are sent**: `--name` (renames it), `--description`, `--website`, `--default-branch`, `--public` (`=false` makes it private), `--archived` (`=false` unarchives it), `--template`, and the features and settings below. Booleans are revoked with `=false`, and `""` clears a text field. Bitbucket cannot archive a repository, nor make it a template |
 
 #### Repository features and settings
 `repo info` shows them, and `repo edit` changes them. In `repo info`, `n/a` is something the forge lacks or does not report, never "off"; a settings group the forge does not have is left out. Bitbucket has none of them: `repo edit` refuses the flags there.
 
-| Group | `repo edit` flags | Forgejo | GitHub |
-|---|---|---|---|
-| Features | `--actions`, `--issues`, `--wiki`, `--pull-requests`, `--projects` | ✅ | ✅ |
-| | `--releases`, `--packages` | ✅ | ❌ |
-| | `--discussions` | ❌ | ✅ |
-| Merge | `--merge-commit`, `--rebase`, `--squash`, `--delete-branch` (delete the head branch after a merge) | ✅ | ✅ |
-| | `--rebase-merge` (rebase, then a merge commit), `--fast-forward-only`, `--rebase-update`, `--default-merge merge\|rebase\|rebase-merge\|squash\|fast-forward-only` | ✅ | ❌ |
-| | `--auto-merge`, `--update-branch` | ❌ | ✅ |
-| Issue tracker | `--time-tracking`, `--time-tracking-contributors-only`, `--dependencies`, `--external-tracker URL [--tracker-format FORMAT] [--tracker-style numeric\|alphanumeric\|regexp] [--tracker-pattern REGEXP]` | ✅ | ❌ |
-| Wiki | `--external-wiki URL`, `--wiki-editable-by-all` | ✅ | ❌ |
-| Actions settings | `--actions-allowed all\|local_only\|selected`, `--actions-token read\|write`, `--actions-approve-prs` | ❌ | ✅ |
+| Group | `repo edit` flags | Forgejo | GitHub | GitLab |
+|---|---|---|---|---|
+| Features | `--actions` (GitLab: CI/CD), `--issues`, `--wiki`, `--pull-requests` (GitLab: merge requests) | ✅ | ✅ | ✅ |
+| | `--projects` | ✅ | ✅ | ❌ |
+| | `--releases`, `--packages` | ✅ | ❌ | ✅ |
+| | `--discussions` | ❌ | ✅ | ❌ |
+| Merge | `--merge-commit`, `--squash`, `--delete-branch` (delete the head branch after a merge) | ✅ | ✅ | ✅ |
+| | `--rebase` | ✅ | ✅ | ❌ |
+| | `--rebase-merge` (rebase, then a merge commit), `--fast-forward-only` | ✅ | ❌ | ✅ |
+| | `--rebase-update`, `--default-merge merge\|rebase\|rebase-merge\|squash\|fast-forward-only` | ✅ | ❌ | ❌ |
+| | `--auto-merge`, `--update-branch` | ❌ | ✅ | ❌ |
+| Issue tracker | `--time-tracking`, `--time-tracking-contributors-only`, `--dependencies`, `--external-tracker URL [--tracker-format FORMAT] [--tracker-style numeric\|alphanumeric\|regexp] [--tracker-pattern REGEXP]` | ✅ | ❌ | ❌ |
+| Wiki | `--external-wiki URL`, `--wiki-editable-by-all` | ✅ | ❌ | ❌ |
+| Actions settings | `--actions-allowed all\|local_only\|selected`, `--actions-token read\|write`, `--actions-approve-prs` | ❌ | ✅ | ❌ |
 
 - A feature or setting the forge lacks is refused before any change. On Forgejo, merge settings need pull requests on, tracker settings need issues on, and an external wiki needs the wiki on.
 - `--external-tracker ""` and `--external-wiki ""` go back to the built-in tracker or wiki. Forgejo does not keep the built-in tracker's settings meanwhile: they come back as its defaults.
 - A server can answer success and keep its own value: Forgejo with Actions turned off for the whole instance, or GitHub's wiki or auto-merge on a private repository of a free account. The rest is applied, and gitclt warns about what was not.
 - On GitHub, Actions and the merge and Actions settings take a few more requests, so they only appear in `repo info`, not in `repo list`.
+- On GitLab, a project has exactly one merge method: turn one of `--merge-commit`, `--rebase-merge` (GitLab's "merge commit with semi-linear history") and `--fast-forward-only` on, rather than the others off. `--squash` lets merge requests be squashed. GitLab projects have no website (`--website` is refused), and `--name` renames both the project's path and its display name.
 
 ### Users: `gitclt user`
 `whoami` and the `email`, `sshkey` and `avatar` commands act on the connection's user, and need no admin rights. All the others need admin rights, and only work on Forgejo.
@@ -259,7 +265,7 @@ Every `branch` command takes the repository's owner with `-o`, `--owner OWNER`; 
 | `gitclt branch compare [-o OWNER] [-j] [<REPO>] <BASE> <HEAD>` (`cmp`) | Counts, on the server, how far ahead of and behind `<BASE>` `<HEAD>` is (branches, tags or commits), and tells if `<HEAD>` can be merged into `<BASE>` as a fast-forward |
 
 #### Branch protection rules: `gitclt branch protection` (aliases: `protections`, `protect`, `prot`)
-A rule protects the branches matching its pattern, a branch name or a glob (`main`, `release/*`); rules are addressed by it. On GitHub, a rule is a branch ruleset: one targeting several patterns is listed, but cannot be addressed.
+A rule protects the branches matching its pattern, a branch name or a glob (`main`, `release/*`); rules are addressed by it. On GitHub, a rule is a branch ruleset: one targeting several patterns is listed, but cannot be addressed. On GitLab, a rule is a protected branch, which only says who may push, who may merge, and whether force pushes are allowed: approvals, status checks and signed commits are kept elsewhere on GitLab, and refused here. A new GitLab project's default branch comes protected (Maintainers push and merge, shown as "nobody", administrators exempted), and maintainers can still delete a protected branch from the API or the web interface.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
@@ -273,40 +279,40 @@ The flags of `create` and `edit`; a forge refuses the settings it does not have:
 
 | Flag                                           | Setting                                                             | Forges |
 |------------------------------------------------|---------------------------------------------------------------------|--------|
-| `--approvals N`                                | Approvals required to merge a pull request                          | All |
-| `--dismiss-stale`                              | A new push dismisses the earlier approvals (Bitbucket: Premium plans) | All |
+| `--approvals N`                                | Approvals required to merge a pull request                          | Forgejo, GitHub, Bitbucket |
+| `--dismiss-stale`                              | A new push dismisses the earlier approvals (Bitbucket: Premium plans) | Forgejo, GitHub, Bitbucket |
 | `--status-check NAME` (repeatable)             | A status check that must pass                                       | Forgejo, GitHub |
 | `--up-to-date`                                 | The branch must be up to date with the base before merging (GitHub: needs status checks) | Forgejo, GitHub |
 | `--signed`                                     | Commits must be signed                                              | Forgejo, GitHub |
-| `--apply-to-admins`                            | The rule also applies to administrators (Bitbucket always does: ignored there) | Forgejo, GitHub |
-| `--no-push`                                    | Blocks direct pushes: changes go through pull requests. On GitHub, administrators can still push unless `--apply-to-admins` is passed, and `--approvals`, `--dismiss-stale` and `--conversation-resolution` block direct pushes too, whatever the push allowlist says | All |
-| `--push-users`, `--push-teams`                 | Only these may push directly (repeatable, or comma-separated). GitHub only exempts teams | All |
-| `--merge-users`, `--merge-teams`               | Only these may merge pull requests                                  | Forgejo, Bitbucket |
+| `--apply-to-admins`                            | The rule also applies to administrators (Bitbucket always does: ignored there; GitLab: with `--no-push`, nobody pushes at all, Maintainers included) | Forgejo, GitHub, GitLab |
+| `--no-push`                                    | Blocks direct pushes: changes go through pull requests. On GitHub, administrators can still push unless `--apply-to-admins` is passed, and `--approvals`, `--dismiss-stale` and `--conversation-resolution` block direct pushes too, whatever the push allowlist says. On GitLab, only Maintainers may still push, unless `--apply-to-admins` | All |
+| `--push-users`, `--push-teams`                 | Only these may push directly (repeatable, or comma-separated). GitHub only exempts teams; GitLab has users only, on its paid tiers | All |
+| `--merge-users`, `--merge-teams`               | Only these may merge pull requests (GitLab: users only, on its paid tiers) | Forgejo, Bitbucket, GitLab |
 | `--approver-users`, `--approver-teams`         | Only the approvals of these count                                   | Forgejo |
-| `--allow-deletion`, `--allow-force-push`       | Allows deleting the branches, force pushes                          | GitHub, Bitbucket |
+| `--allow-deletion`, `--allow-force-push`       | Allows deleting the branches, force pushes                          | GitHub, Bitbucket; GitLab: force pushes only |
 | `--linear-history`, `--conversation-resolution` | Forbids merge commits; review conversations must be resolved before merging | GitHub |
 | `--block-rejected`, `--block-review-requests`  | A rejected review, a pending official review request blocks the merge | Forgejo |
 | `--protected-files`, `--unprotected-files`     | Semicolon-separated globs of files that cannot be changed, that do not need approvals | Forgejo |
 
 ### Releases: `gitclt release` (alias: `rel`)
-Forgejo and GitHub only: Bitbucket Cloud has no releases. Files (assets) are attached to a tag's **release**, never to the tag itself. Every `release` command takes the repository's owner with `-o`, `--owner OWNER`; without it, the connection's default owner is used.
+Forgejo, GitHub and GitLab: Bitbucket Cloud has no releases. GitLab has neither drafts nor prereleases (`--draft`, `--prerelease` and `release publish` are refused there); its uploaded files are stored in the project's package registry (package `release-assets`, version the tag) and linked to the release, and deleting the release or the asset removes them. Files (assets) are attached to a tag's **release**, never to the tag itself. Every `release` command takes the repository's owner with `-o`, `--owner OWNER`; without it, the connection's default owner is used.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
 | `gitclt release upload [-o OWNER] [--create [--draft] [--prerelease]] [-r] [<REPO>] <TAG> <FILE>...` (`up`) | Uploads files to the release of `<TAG>`, each under its base name. Without `--create`, the release must already exist; with it, a missing release is created, titled after the tag (`--draft`, `--prerelease`). The tag must already be on the server: push it first. A name already taken by an asset is an error, unless `-r`, `--replace` is passed: the old asset is then deleted before the upload. Everything (files, release, names) is checked before the first upload; the run stops at the first failed upload, and the files uploaded before it stay. Meant for CI: `gitclt rel up --create -r myrepo v1.2.0 __redhat/*.rpm __debian/*.deb` |
 | `gitclt release list [-o OWNER] [-j] [<REPO>]` (`ls`) | Lists the releases, drafts included, in the server's order (newest first): tag, title, type (`release`, `prerelease`, `draft release`, `draft prerelease`), publication date (a draft shows its creation date instead), author and number of assets |
-| `gitclt release list-assets [-o OWNER] [-j] [<REPO>] <TAG>` (`lsa`) | Lists the files attached to the release of `<TAG>` (a draft's included): name, size, download count and upload date. Forgejo's external assets (links to files hosted elsewhere) show `external` as their size |
+| `gitclt release list-assets [-o OWNER] [-j] [<REPO>] <TAG>` (`lsa`) | Lists the files attached to the release of `<TAG>` (a draft's included): name, size, download count and upload date. Forgejo's external assets and GitLab's links to files hosted elsewhere show `external` as their size; GitLab reports no download counts |
 | `gitclt release delete [-o OWNER] [-y] [<REPO>] <TAG>...` (`rm`) | Deletes the releases of one or more tags, drafts included, with their assets. **The tags stay on the server.** Every tag is checked before the confirmation (`-y`, `--yes` skips it), and the missing ones are all reported at once; the run stops at the first failed deletion, and the releases deleted before it stay deleted |
 | `gitclt release delete-assets [-o OWNER] [-y] [<REPO>] <TAG> <ASSET>...` (`rma`, `dla`) | Deletes files from the release of `<TAG>`, by asset name (see `release list-assets`). Same checks, confirmation and failure handling as `release delete` |
 | `gitclt release edit [-o OWNER] [flags] [<REPO>] <TAG>` (`modify`, `update`) | Edits the release of `<TAG>`, drafts included; only the flags passed are sent: `--title`, `--notes` or `--notes-file FILE` (the release notes, Markdown), `--draft`, `--prerelease`. Booleans are revoked with `=false` (`--draft=false` publishes a draft, provided its tag is on the server), and an empty string clears a text field |
 | `gitclt release publish [-o OWNER] [<REPO>] <TAG>...` (`pub`) | Publishes the draft releases of one or more tags; the releases already published are skipped. Every tag is checked first: it must have a release, and be on the server (push it first: publishing would otherwise create it from the release's target); the run stops at the first failure, and the releases published before it stay published |
 
 ### Tags: `gitclt tag`
-**Remote-only**: these commands work on the server's tags (Forgejo, GitHub and Bitbucket), never on the local working copy's, which are left to git (`git tag`, `git push`, `git fetch`). Every `tag` command takes the repository's owner with `-o`, `--owner OWNER`; without it, the connection's default owner is used. A tag's release, files included, is managed with `gitclt release`.
+**Remote-only**: these commands work on the server's tags (Forgejo, GitHub, Bitbucket and GitLab), never on the local working copy's, which are left to git (`git tag`, `git push`, `git fetch`). Every `tag` command takes the repository's owner with `-o`, `--owner OWNER`; without it, the connection's default owner is used. A tag's release, files included, is managed with `gitclt release`.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
-| `gitclt tag list [-o OWNER] [-j] [<REPO>]` (`ls`) | Lists the server's tags, newest version first (`v0.10.0` before `v0.9.0`): commit, release (Forgejo and GitHub: `release`, `prerelease`, `draft release`...; empty when there is none) and the annotation's first line (not reported by GitHub's tag list: see `tag get`) |
+| `gitclt tag list [-o OWNER] [-j] [<REPO>]` (`ls`) | Lists the server's tags, newest version first (`v0.10.0` before `v0.9.0`): commit, release (Forgejo, GitHub and GitLab: `release`, `prerelease`, `draft release`...; empty when there is none) and the annotation's first line (not reported by GitHub's tag list: see `tag get`) |
 | `gitclt tag get [-o OWNER] [-j] [<REPO>] <TAG>` (`info`) | Shows one tag of the server: full commit SHA, type (`annotated` or `lightweight`) and annotation, release (with its URL) and source archive URLs |
 | `gitclt tag create [-o OWNER] [-t TARGET] [-m MESSAGE] [<REPO>] <TAG>` (`add`) | Creates a tag on the server, on `-t`, `--target` (a branch, tag or commit the server knows; the default branch's head when left out). `-m`, `--message` makes an annotated tag, otherwise it is lightweight; Bitbucket always annotates, with its own message. An existing tag is refused. `git fetch` brings the new tag into the local working copy |
 | `gitclt tag delete [-o OWNER] [--with-release] [-y] [<REPO>] <TAG>...` (`rm`, `del`) | Deletes tags on the server; the local ones stay. Every tag is checked before the confirmation (`-y`, `--yes` skips it): it must exist, and a tag with a release is refused, unless `--with-release` is passed: the release, with its assets, is then deleted before the tag (Forgejo refuses to delete a tag that has a release, GitHub would leave the release without its tag). The run stops at the first failure, and the tags deleted before it stay deleted. Ex: `gitclt tag rm --with-release -y myrepo v1.2.0-rc1 v1.2.0-rc2` |
@@ -317,17 +323,17 @@ Pull requests on the server; their branches must already be pushed. Every `pr` c
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
 | `gitclt pr list [-o OWNER] [-s open\|closed\|all] [-j] [<REPO>]` (`ls`) | Lists the pull requests, open ones by default (`closed` includes the merged ones), newest first: number, title, branches (head → base), author, status (`open`, `draft`, `closed`, `merged`) and last update |
-| `gitclt pr get [-o OWNER] [-j] [<REPO>] <NUMBER>` (`info`) | Shows one pull request: branches, head commit, author, status, mergeability (`unknown` while GitHub computes it; never reported by Bitbucket), dates, URL, reviews (requested ones included on Forgejo) and description |
-| `gitclt pr create [-o OWNER] [-t TITLE] [-b BODY \| -F FILE] [-d] [-r USER,...] [<REPO>] <HEAD> [<BASE>]` (`add`, `open`) | Opens a pull request from `<HEAD>` into `<BASE>` (default: the default branch); both must be on the server. The title defaults to the head branch's name; `-d`, `--draft` opens a draft (on Forgejo, a `WIP: ` title prefix); `-r`, `--reviewers` requests reviews once it is open |
+| `gitclt pr get [-o OWNER] [-j] [<REPO>] <NUMBER>` (`info`) | Shows one pull request: branches, head commit, author, status, mergeability (`unknown` while GitHub or GitLab computes it; never reported by Bitbucket), dates, URL, reviews (requested ones included on Forgejo) and description |
+| `gitclt pr create [-o OWNER] [-t TITLE] [-b BODY \| -F FILE] [-d] [-r USER,...] [<REPO>] <HEAD> [<BASE>]` (`add`, `open`) | Opens a pull request from `<HEAD>` into `<BASE>` (default: the default branch); both must be on the server. The title defaults to the head branch's name; `-d`, `--draft` opens a draft (on Forgejo, a `WIP: ` title prefix; on GitLab, `Draft: `); `-r`, `--reviewers` requests reviews once it is open |
 | `gitclt pr edit [-o OWNER] [flags] [<REPO>] <NUMBER>` (`modify`, `update`) | Edits a pull request; only the flags passed are sent: `-t`, `--title`, `-b`, `--body` or `-F`, `--body-file`, `--base`, `-d`, `--draft` (`--draft=false` marks a draft ready for review) |
-| `gitclt pr merge [-o OWNER] [-m METHOD] [-d] [--title T] [--message M] [--auto \| --cancel-auto] [<REPO>] <NUMBER>` | Merges a pull request with `-m`, `--method`: `merge` (default), `squash`, `rebase`, `rebase-merge`, `fast-forward-only`, `manually-merged` (GitHub: the first three only). `-d`, `--delete-branch` deletes the head branch once merged. The merge fails if the head moved since gitclt checked it; drafts, closed and conflicting pull requests are refused. `--auto` schedules the merge for when the checks pass (not on Bitbucket), `--cancel-auto` cancels it |
+| `gitclt pr merge [-o OWNER] [-m METHOD] [-d] [--title T] [--message M] [--auto \| --cancel-auto] [<REPO>] <NUMBER>` | Merges a pull request with `-m`, `--method`: `merge` (default), `squash`, `rebase`, `rebase-merge`, `fast-forward-only`, `manually-merged` (GitHub: the first three only; GitLab: `merge`, which follows the project's merge method, and `squash`). `-d`, `--delete-branch` deletes the head branch once merged. The merge fails if the head moved since gitclt checked it; drafts, closed and conflicting pull requests are refused. `--auto` schedules the merge for when the checks pass (not on Bitbucket; on GitLab, it merges at once when no pipeline runs), `--cancel-auto` cancels it |
 | `gitclt pr close [-o OWNER] [<REPO>] <NUMBER>...` | Closes pull requests without merging them; those already closed or merged are skipped. On Bitbucket, a closed (declined) pull request is final |
 | `gitclt pr reopen [-o OWNER] [<REPO>] <NUMBER>...` | Reopens closed pull requests (not on Bitbucket); those already open are skipped, a merged one is refused. Every number is checked before the first change, for `close` too |
-| `gitclt pr review [-o OWNER] (-a \| -x \| -n) [-m TEXT] [<REPO>] <NUMBER>` | Reviews a pull request as the connection's user: `-a`, `--approve`, `-x`, `--request-changes` or `-n`, `--comment` (the last two need `-m`). Authors cannot approve, nor request changes on, their own pull requests (Forgejo, GitHub): use another user's connection (`-c`) |
+| `gitclt pr review [-o OWNER] (-a \| -x \| -n) [-m TEXT] [<REPO>] <NUMBER>` | Reviews a pull request as the connection's user: `-a`, `--approve`, `-x`, `--request-changes` or `-n`, `--comment` (the last two need `-m`). Authors cannot approve, nor request changes on, their own pull requests (Forgejo, GitHub): use another user's connection (`-c`). GitLab lets authors approve (a project setting), and its API cannot request changes |
 | `gitclt pr reviewers [-o OWNER] [--remove] [<REPO>] <NUMBER> <USER>...` | Requests the review of users on a pull request; `--remove` withdraws the requests |
 
 ### Commit history: `gitclt history` (aliases: `log`, `commits`)
-The commits of a repository, read from the server like `git log` would: no local clone is needed, and **only the commits that were pushed are seen** (Forgejo, GitHub and Bitbucket). Run from a clone of the repository, `history list` lists the checked out branch by default, and warns when your local branch has commits the server does not (not pushed yet), or is behind it. Every `history` command takes the repository's owner with `-o`, `--owner OWNER`; without it, the connection's default owner is used.
+The commits of a repository, read from the server like `git log` would: no local clone is needed, and **only the commits that were pushed are seen** (Forgejo, GitHub, Bitbucket and GitLab). Run from a clone of the repository, `history list` lists the checked out branch by default, and warns when your local branch has commits the server does not (not pushed yet), or is behind it. Every `history` command takes the repository's owner with `-o`, `--owner OWNER`; without it, the connection's default owner is used.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
@@ -335,19 +341,19 @@ The commits of a repository, read from the server like `git log` would: no local
 | `gitclt history get [-o OWNER] [-j] [<REPO>] <REF>` (`show`, `info`) | Shows one commit, like `git show --stat`: full SHA, author, committer (when it differs; never reported by Bitbucket), parents, line totals, URL, full message and changed files. `<REF>` is a commit SHA (full or abbreviated), a branch or a tag (their head commit). Forgejo reports no per-file line counts, and does not detect renames |
 
 ### Issues: `gitclt issue` (alias: `issues`)
-Forgejo and GitHub; Bitbucket Cloud retired its issue tracker. `<NUMBER>` is the issue's number, with or without a leading `#`.<br>
+Forgejo, GitHub and GitLab; Bitbucket Cloud retired its issue tracker. `<NUMBER>` is the issue's number, with or without a leading `#`. GitLab numbers issues and merge requests apart: there, `<NUMBER>` is always an issue.<br>
 Issues and pull requests share one number sequence, and the server takes one for the other without a word: `get`, `close`, `reopen`, `delete` and `lock` refuse a pull request's number. `edit` and `comment` accept it, which is how a pull request gets labels, a milestone or comments.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
 | `gitclt issue list [-o OWNER] [-s open\|closed\|all] [-l LABEL,...] [-j] [<REPO>]` (`ls`) | Lists the issues, open ones by default, without the pull requests (GitHub's lists take a few seconds to catch up with a change); `-l`, `--label` keeps those carrying all these labels; `-q` outputs only their numbers |
 | `gitclt issue get [-o OWNER] [--comments] [-j] [<REPO>] <NUMBER>` (`info`) | Shows an issue, with its text; `--comments` adds what was said on it |
-| `gitclt issue create [-o OWNER] -t TITLE [flags] [<REPO>]` (`add`, `open`) | Opens an issue; `-q` outputs only its number. `-b`, `--body` or `-F`, `--body-file FILE`, `-l`, `--label LABEL,...` (they must exist; GitHub would create them, so gitclt checks first), `-a`, `--assignee USER,...`, `-m`, `--milestone MILESTONE` (a title or an ID) |
+| `gitclt issue create [-o OWNER] -t TITLE [flags] [<REPO>]` (`add`, `open`) | Opens an issue; `-q` outputs only its number. `-b`, `--body` or `-F`, `--body-file FILE`, `-l`, `--label LABEL,...` (they must exist; GitHub and GitLab would create them, so gitclt checks first), `-a`, `--assignee USER,...`, `-m`, `--milestone MILESTONE` (a title or an ID) |
 | `gitclt issue edit [-o OWNER] [flags] [<REPO>] <NUMBER>` (`modify`, `update`) | Edits an issue; **only the flags passed are changed**. Same flags as `create`: `--label` and `--assignee` replace the whole list and `""` clears it, `--milestone ""` removes it. `--add-label` and `--remove-label` change labels one by one, and cannot be mixed with `--label`; they are separate requests, so if they fail, what came before them stays changed |
 | `gitclt issue close [-o OWNER] [<REPO>] <NUMBER>...` | Closes issues; those already closed are skipped, and all are checked first |
 | `gitclt issue reopen [-o OWNER] [<REPO>] <NUMBER>...` | Reopens issues; those already open are skipped, and all are checked first |
 | `gitclt issue delete [-o OWNER] [-y] [<REPO>] <NUMBER>...` (`rm`, `del`) | Deletes issues for good, with their comments, after confirmation (`-y`, `--yes` skips it). Needs repository admin rights; closing is usually what is wanted |
-| `gitclt issue lock [-o OWNER] [-r REASON] [<REPO>] <NUMBER>` | Locks an issue's conversation, on Forgejo 17 and later and GitHub. Forgejo requires `-r`, `--reason`, and takes any text; GitHub only takes `off-topic`, `too heated`, `resolved` or `spam` |
+| `gitclt issue lock [-o OWNER] [-r REASON] [<REPO>] <NUMBER>` | Locks an issue's conversation, on Forgejo 17 and later, GitHub and GitLab. Forgejo requires `-r`, `--reason`, and takes any text; GitHub only takes `off-topic`, `too heated`, `resolved` or `spam`; GitLab ignores it |
 | `gitclt issue unlock [-o OWNER] [<REPO>] <NUMBER>` | Unlocks an issue's conversation |
 
 #### Comments: `gitclt issue comment` (alias: `comments`)
@@ -360,7 +366,7 @@ Issues and pull requests share one number sequence, and the server takes one for
 | `gitclt issue comment delete [-o OWNER] [-y] [<REPO>] <ID>...` (`rm`, `del`) | Deletes comments, after confirmation (`-y`, `--yes` skips it) |
 
 #### Labels: `gitclt issue label` (alias: `labels`)
-`gitclt issue labels` alone lists every label an issue can take: the repository's and, on Forgejo, its organization's, with a scope column. A repository label wins over an organization's of the same name, which is marked hidden. `--org ORG` works on an organization's labels instead, with no `[<REPO>]` (Forgejo only); without it, `edit` and `delete` never touch an organization's.<br>
+`gitclt issue labels` alone lists every label an issue can take: the repository's and, on Forgejo and GitLab, its organization's (GitLab: its groups'), with a scope column. A repository label wins over an organization's of the same name, which is marked hidden. `--org ORG` works on an organization's (GitLab: a group's) labels instead, with no `[<REPO>]` (Forgejo, GitLab); without it, `edit` and `delete` never touch an organization's.<br>
 Labels are designated by name, or with `--id ID` (on `get`, `edit` and `delete`) by the ID the list shows: Forgejo lets labels share a name, and the ID then tells them apart. A name already in use is refused on `create` and on a rename.
 
 | Command                                        | Description                                                         |
@@ -383,14 +389,14 @@ A repository's milestones, addressed by title or ID, a title coming first. A tit
 | `gitclt issue milestone delete [-o OWNER] [-y] [<REPO>] <MILESTONE>...` (`rm`, `del`) | Deletes milestones, after confirmation (`-y`, `--yes` skips it); their issues stay, without a milestone |
 
 ### CI secrets: `gitclt secret` (alias: `secrets`)
-For Forgejo Actions, GitHub Actions and Bitbucket Pipelines. Secrets are write-only: once stored, they can be replaced or deleted, never read back.<br>
+For Forgejo Actions, GitHub Actions, Bitbucket Pipelines and GitLab CI/CD. Secrets are write-only: once stored, they can be replaced or deleted, never read back.<br>
 They belong to a repository, unless a flag says otherwise; with `--org` or `--user`, `[<REPO>]` is left out, and these flags cannot be combined:
 
 | Flag | Where | Forges |
 |------|-------|--------|
-| `--org ORG` | An organization, or a workspace on Bitbucket, for all its repositories | Forgejo, GitHub, Bitbucket |
+| `--org ORG` | An organization, a workspace on Bitbucket or a group on GitLab, for all its repositories | Forgejo, GitHub, Bitbucket, GitLab |
 | `--user` | Your own account | Forgejo only |
-| `--env ENV` | An environment of the repository, which must already exist | GitHub, Bitbucket |
+| `--env ENV` | An environment of the repository, which must already exist (on GitLab, an environment scope; one with a wildcard, ex: `review/*`, needs no environment) | GitHub, Bitbucket, GitLab |
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
@@ -401,7 +407,8 @@ They belong to a repository, unless a flag says otherwise; with `--org` or `--us
 What to know, for secrets and variables:
 - **Names:** Forgejo and GitHub upper-case them, Bitbucket keeps them as given. They are letters, digits and underscores, not starting with a digit, nor, on Forgejo, with `GITEA_`, `GITHUB_` or `FORGEJO_`.
 - **Values:** empty ones are refused. Forgejo turns line endings into LF: base64-encode a value whose exact bytes matter.
-- **On Bitbucket**, secrets and variables share one list: a name used by one kind cannot be set as the other.
+- **On Bitbucket and GitLab**, secrets and variables share one list: a name used by one kind cannot be set as the other.
+- **On GitLab**, secrets are masked and hidden CI/CD variables (GitLab 17.4 or later): their values must be at least 8 characters long, on one line, from the characters GitLab can mask, or GitLab refuses them.
 - A new secret of a GitHub organization is available to all its repositories, and an existing one keeps its access. gitclt cannot limit it to some repositories.
 
 ### CI variables: `gitclt variable` (aliases: `variables`, `var`, `vars`)
@@ -415,19 +422,19 @@ Like secrets, with the same `--org`, `--user` and `--env` flags, but readable by
 | `gitclt variable delete [-o OWNER] [--org ORG \| --user \| --env ENV] [-y] [<REPO>] <NAME>...` (`rm`, `remove`, `del`) | Deletes variables, after confirmation (`-y`, `--yes` skips it); all are checked first |
 
 ### Collaborators: `gitclt collaborator` (aliases: `collaborators`, `collab`, `collabs`)
-The users with their own access to a repository, on Forgejo, GitHub and Bitbucket; this needs admin access to it. Access through a team is managed with `gitclt team`.<br>
+The users with their own access to a repository, on Forgejo, GitHub, Bitbucket and GitLab (the project's members); this needs admin access to it. Access through a team is managed with `gitclt team`.<br>
 On Bitbucket, a user is a nickname of a member of the workspace, an account ID or a `{UUID}`: to add someone from outside the workspace, use one of the last two.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
 | `gitclt collaborator list [-o OWNER] [-j] [<REPO>]` (`ls`) | Lists the collaborators; `-q` outputs only their logins. GitHub and Bitbucket usually include the owner, Forgejo does not. On Forgejo, permissions stay empty unless you are an admin of the repository |
-| `gitclt collaborator get [-o OWNER] [-j] [<REPO>] <USER>` (`info`) | Shows a collaborator's access; anybody else is an error. On GitHub, this also finds those with access through the organization |
-| `gitclt collaborator add [-o OWNER] [-p PERMISSION] [<REPO>] <USER>` (`create`, `set`, `update`) | Gives a user access, or changes that of an existing collaborator. `-p`, `--permission` is `read`, `write` (the default) or `admin`; GitHub also has `triage` and `maintain`, and ignores the permission on a repository owned by a user. GitHub usually invites a new collaborator, who has no access until they accept: the command says so |
+| `gitclt collaborator get [-o OWNER] [-j] [<REPO>] <USER>` (`info`) | Shows a collaborator's access; anybody else is an error. On GitHub and GitLab, this also finds those with access through the organization (GitLab: the groups) |
+| `gitclt collaborator add [-o OWNER] [-p PERMISSION] [<REPO>] <USER>` (`create`, `set`, `update`) | Gives a user access, or changes that of an existing collaborator. `-p`, `--permission` is `read`, `write` (the default) or `admin`; GitHub also has `triage` and `maintain`, and ignores the permission on a repository owned by a user. On GitLab, `read` is the Reporter role, `write` Developer and `admin` Maintainer. GitHub usually invites a new collaborator, who has no access until they accept: the command says so |
 | `gitclt collaborator remove [-o OWNER] [-y] [<REPO>] <USER>...` (`rm`, `delete`, `del`) | Takes users' access away, after confirmation (`-y`, `--yes` skips it). All are checked first, as the forges take removing a stranger for a success. On GitHub, this also withdraws a pending invitation |
 | `gitclt collaborator invitations [-o OWNER] [-j] [<REPO>]` (`invites`) | Lists who was invited and has not accepted yet; `-q` outputs only their logins. GitHub only: the other forges give access at once |
 
 ### CI workflow runs: `gitclt run` (alias: `runs`)
-The runs of a repository's workflows, on Forgejo Actions and GitHub Actions; Bitbucket Pipelines is not supported yet. On Forgejo, listing and reading runs work from 15; cancel, delete, jobs, logs and artifacts need 16; a job's steps and reruns need 17: the commands say so on an older server. A run's ID is the one the list shows, not its number (`#`), which counts the repository's runs. Starting a workflow by hand is not offered.
+The runs of a repository's workflows, on Forgejo Actions and GitHub Actions; Bitbucket Pipelines and GitLab CI/CD pipelines are not supported yet. On Forgejo, listing and reading runs work from 15; cancel, delete, jobs, logs and artifacts need 16; a job's steps and reruns need 17: the commands say so on an older server. A run's ID is the one the list shows, not its number (`#`), which counts the repository's runs. Starting a workflow by hand is not offered.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
@@ -449,7 +456,7 @@ The runs of a repository's workflows, on Forgejo Actions and GitHub Actions; Bit
 An existing file is only replaced with `--force`.
 
 ### CI runners: `gitclt runner` (alias: `runners`)
-The forge's records of the CI runners, for Forgejo Actions and GitHub Actions self-hosted runners; Bitbucket is not supported. Only the forge's side: installing and starting a runner's program (`forgejo-runner`, GitHub's runner) is left to other tools, which take what `register` or `token` print. The runners are a repository's by default (`<REPO>` and `-o`, or [the clone's](#working-from-inside-a-clone)); `--org ORG` takes an organization's, `--user` the connection's user's (Forgejo), `--instance` the whole instance's (Forgejo site admins only). A runner is only reached through its own scope.
+The forge's records of the CI runners, for Forgejo Actions and GitHub Actions self-hosted runners; Bitbucket and GitLab are not supported (GitLab: not yet). Only the forge's side: installing and starting a runner's program (`forgejo-runner`, GitHub's runner) is left to other tools, which take what `register` or `token` print. The runners are a repository's by default (`<REPO>` and `-o`, or [the clone's](#working-from-inside-a-clone)); `--org ORG` takes an organization's, `--user` the connection's user's (Forgejo), `--instance` the whole instance's (Forgejo site admins only). A runner is only reached through its own scope.
 
 | Command                                        | Description                                                         |
 |------------------------------------------------|---------------------------------------------------------------------|
@@ -469,8 +476,8 @@ A webhook sends an HTTP request to a URL when events happen. There are five kind
 | `gitclt webhook user` | Your own webhooks, for the events of your repositories | Forgejo | Yours only: an admin gets a 404 on someone else's |
 | `gitclt webhook system` | The server's webhooks, for the events of every repository | Forgejo | Site admin |
 | `gitclt webhook default` | Templates copied into each repository created afterwards; existing repositories are not affected, and the copies are independent | Forgejo | Site admin |
-| `gitclt webhook repo` (`repository`) | A repository's webhooks; `[<REPO>]` is optional from inside a clone | Forgejo, GitHub, Bitbucket | Repository admin |
-| `gitclt webhook org` (`organization`) | An organization's webhooks; `<ORG>` is mandatory | Forgejo, GitHub, Bitbucket (workspace) | Organization owner |
+| `gitclt webhook repo` (`repository`) | A repository's webhooks; `[<REPO>]` is optional from inside a clone | Forgejo, GitHub, Bitbucket, GitLab | Repository admin |
+| `gitclt webhook org` (`organization`) | An organization's webhooks; `<ORG>` is mandatory | Forgejo, GitHub, Bitbucket (workspace), GitLab (group) | Organization owner |
 
 In the commands below, `KIND` stands for one of these, with `[<REPO>]` or `<ORG>` right before the other arguments for `repo` and `org`:
 
@@ -481,22 +488,22 @@ In the commands below, `KIND` stands for one of these, with `[<REPO>]` or `<ORG>
 | `gitclt webhook KIND create [flags] <URL>` (`add`) | Creates a webhook delivering to `<URL>`; `-q` outputs only its ID. `-t`, `--type` is the format of the deliveries (Forgejo only; `slack` also serves Mattermost, and needs `--slack-channel`), plus the flags below |
 | `gitclt webhook KIND edit [flags] <ID>` (`modify`, `update`) | Edits a webhook; **only the flags passed are changed**. `-u`, `--url`, plus the flags below. The type cannot be changed. Booleans are revoked with `=false`, and `""` clears a text field |
 | `gitclt webhook KIND delete [-y] <ID>...` (`rm`, `remove`) | Deletes webhooks, after confirmation (`-y`, `--yes` skips it); all are checked first, and the question shows their URLs |
-| `gitclt webhook KIND ping <ID>` (`test`) | Sends a test delivery. `repo` and `org` only; on Forgejo, repositories only, as a push event; not on Bitbucket |
+| `gitclt webhook KIND ping <ID>` (`test`) | Sends a test delivery. `repo` and `org` only; on Forgejo, repositories only, as a push event; on GitLab, a test push event, counted as sent even when the target answers an error; not on Bitbucket |
 
 | Flag | Meaning |
 |------|---------|
 | `-e`, `--event EVENT` | Event to subscribe to (repeatable, or comma-separated). `create` defaults to `push`; on `edit`, it replaces the whole list. `all` is everything: GitHub's wildcard, or the events the library knows elsewhere |
-| `-T`, `--content-type TYPE` | Payload encoding: `json` (the default) or `form` (not on Bitbucket) |
-| `-b`, `--branch-filter GLOB` | Limits push and branch events to matching branches, such as `{main,release/*}` (Forgejo only) |
-| `-a`, `--active` | `=false` keeps the webhook without deliveries |
-| `-s`, `--secret`, `--secret-file FILE` | The secret that signs deliveries: prompted for, or read from a file only you can access; never a value on the command line |
-| `--auth-header`, `--auth-header-file FILE` | An authorization header sent with deliveries, given the same way (Forgejo only) |
+| `-T`, `--content-type TYPE` | Payload encoding: `json` (the default) or `form` (not on Bitbucket nor GitLab) |
+| `-b`, `--branch-filter GLOB` | Limits push and branch events to matching branches, such as `{main,release/*}` (Forgejo; GitLab: push events only, as a wildcard) |
+| `-a`, `--active` | `=false` keeps the webhook without deliveries (not on GitLab, which disables failing webhooks by itself) |
+| `-s`, `--secret`, `--secret-file FILE` | The secret that signs deliveries: prompted for, or read from a file only you can access; never a value on the command line. GitLab does not sign: it sends the secret as is, in `X-Gitlab-Token` |
+| `--auth-header`, `--auth-header-file FILE` | An authorization header sent with deliveries, given the same way (Forgejo, GitLab) |
 | `--slack-channel`, `--slack-username`, `--slack-icon-url`, `--slack-color` | The settings of a `slack` webhook; on `edit`, those not passed stay as they are |
-| `--insecure-ssl` | Does not check the target's TLS certificate, so a third party could read or alter deliveries (GitHub, Bitbucket) |
+| `--insecure-ssl` | Does not check the target's TLS certificate, so a third party could read or alter deliveries (GitHub, Bitbucket, GitLab) |
 
 What to know:
 - **A webhook's URL is shown as it is.** For Slack or Mattermost, that URL is a credential. Secrets and authorization headers are never shown: `get` only tells that a header is set.
-- **Events.** Forgejo's own names also work (ex: `workflow_run_failure`). `workflow_run` and `workflow_job` stand for all of their statuses, on GitHub and on Forgejo 17 and later. Forgejo drops the names it does not know: the command then says so, and the webhook exists without them.
+- **Events.** Forgejo's own names also work (ex: `workflow_run_failure`). `workflow_run` and `workflow_job` stand for all of their statuses, on GitHub and on Forgejo 17 and later. Forgejo drops the names it does not know: the command then says so, and the webhook exists without them. GitLab subscribes by flags: `push`, `create` and `delete` (tag pushes), `issues`, `issue_comment` (notes), `pull_request` and `pull_request_review` (merge request events), `release`, `wiki`, `workflow_run` (pipelines) and `workflow_job` (jobs); GitLab's own flag names also work (ex: `deployment_events`).
 - **Forgejo 17 deprecates `action_run_*`** in favour of `workflow_run_*`, for removal in a later version. `--event all` follows the server's version: `workflow_*` from 17 on, `action_run_*` below it.
 - **What `edit` refuses on Forgejo**, as its API would ignore it and still answer success: changing the `package`, `action_run_*`, `workflow_run_*` and `workflow_job_*` events of an existing webhook, changing its secret, and removing its authorization header. Create a new webhook and delete the old one instead.
 - **`system create`** relies on a setting Forgejo's API does not document. If a later version stops honoring it, the command fails, and leaves nothing behind.
@@ -578,6 +585,7 @@ Behind the scenes:
 - `forge.Connect()` then opens the matching library client:
   - Forgejo: `forgejo.New()` with `forgejo.Token()` or `forgejo.BasicAuth()`. **This already contacts the server**: it reads its version, and refuses anything older than the library's minimum (15.0.0)
   - GitHub: `github.New()` with the token; any host other than `github.com` is treated as GitHub Enterprise Server (`github.WithEnterpriseURL()`, the library appends `/api/v3/`). This makes no request
+  - GitLab: `gitlab.New()` with the token; any host other than `gitlab.com` is passed to `gitlab.WithBaseURL()` (the instance's web address, relative root included; the library appends `/api/v4/`). This makes no request
   - Bitbucket: `bitbucket.New()` with `bitbucket.Token()` (access tokens) or `bitbucket.BasicAuth()` (username/password) or `bitbucket.APIToken()` (Atlassian API tokens, `ATATT...`, which Bitbucket refuses as bearer tokens: the connection's username must be the Atlassian e-mail); any host other than `bitbucket.org` is passed as is to `bitbucket.WithBaseURL()`. This makes no request
 - all of them get an `http.Client` with connect / TLS handshake / response headers timeouts (`forge.FastFailTimeout`, 30s by default), and `gitclt` as User-Agent. There is no global request timeout, so long transfers (ex: release assets) are not cut; use a context if you need a deadline
 
@@ -626,7 +634,7 @@ if lerr != nil {
 }
 ```
 - it stops at the first error, and returns it
-- page size: `shared.ListPageSize` (50), which is safe on all forges (Forgejo's maximum is a server setting, 50 by default; GitHub's and Bitbucket's are 100)
+- page size: `shared.ListPageSize` (50), which is safe on all forges (Forgejo's maximum is a server setting, 50 by default; GitHub's, Bitbucket's and GitLab's are 100)
 - a list of users renders with `users.RenderUserTable()`, whoever it comes from (`org members`, `team members`, ...)
 - a list that can grow long is shown with `shared.Page(output, banner)`: build the table without `SetOutputMirror()`, and pass it `t.Render()`, with `shared.TableHeader` as the banner (plus the lines written above the table, if any). Anything printed to stdout before it would be wiped by the pager's screen, so it goes in `output`
 
@@ -654,10 +662,11 @@ defer cancel()
 The library hides most differences behind its interfaces. When a feature only exists on one backend:
 - the call returns `gol.ErrNotSupported`, with the reason: report it, don't work around it
 - when the command must refuse before asking or changing anything, `c.Require(gol.CapX, "why")` checks the forge's capabilities and returns a ready `*cerr.CustomError` (`c.RequireAdmin()` for users, organizations and teams); `c.Capabilities().Has(gol.CapX)` is the plain test
-- `c.Backend()` returns `gol.BackendForgejo`, `gol.BackendGitHub` or `gol.BackendBitbucket`
+- `c.Backend()` returns `gol.BackendForgejo`, `gol.BackendGitHub`, `gol.BackendBitbucket` or `gol.BackendGitLab`
 
 Some fields are not reported by every backend (ex: `gol.Repo.Empty` is always false on GitHub, `gol.Repo.ID` is always 0 on Bitbucket); check the library's doc comments before relying on one.
 On Bitbucket, users have no public login name: user fields hold the account's nickname.
+On GitLab, owners can have several segments (`acme/platform`): never split an `owner/name` on its first `/`; `c.RepoOnOptions()` gives `local.Repo.RepoOn()` what it needs to read them from a clone.
 
 <a id="wiring-the-command"></a>
 ## Wiring the command
@@ -685,6 +694,7 @@ An in-process `httptest` server stands in for the forge, and the registry is a t
 
 For the other backends (see `forge/client_test.go`):
 - a `github` test server is treated as GitHub Enterprise Server: the calls are under `/api/v3/`
+- a `gitlab` test server is a self-managed instance: set `url` to `SERVER/gitlab` (a relative root), and answer under `/gitlab/api/v4/`
 - a `bitbucket` test server is used as the API root: set `url` to `SERVER/2.0`, and answer under `/2.0/` (ex: `GET /2.0/user/workspaces`, `GET /2.0/repositories/WORKSPACE`)
 
 `build.sh` runs `go vet ./...` and `go test ./...` before building.

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.1] - 2026.12.23
+
+### Changed
+
+- Built on gitoperationslib 1.12.2.
+- README: GitLab documented throughout (connections, nested group owners, working from a clone, and the GitLab specifics of every command section).
+- The refusal of `issue labels --org` on a forge without organization labels names GitLab too, which has them (group labels).
+
+### Fixed
+
+- GitLab: `issue labels` showed each group label twice, once as a repository label and once as the group's (fixed in gitoperationslib 1.12.2).
+- GitLab: `repo create` without `--initialize` asked for the `develop` default branch, which GitLab silently ignored on an empty project; it no longer asks, as on Bitbucket.
+
 ## [1.12.0] - 2026.12.23
 
 ### Added

@@ -133,6 +133,9 @@ func TestCreateBranch(t *testing.T) {
 		{gol.BackendBitbucket, "", false, ""},
 		{gol.BackendBitbucket, "", true, "develop"},
 		{gol.BackendBitbucket, "main", false, "main"},
+		{gol.BackendGitLab, "", false, ""},
+		{gol.BackendGitLab, "", true, "develop"},
+		{gol.BackendGitLab, "main", false, "main"},
 	} {
 		createDefaults(t)
 		testutil.Set(t, &RepoDefaultBranch, tc.flag)
