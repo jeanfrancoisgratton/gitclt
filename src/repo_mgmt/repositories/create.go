@@ -66,8 +66,8 @@ func CreateRepo(reponame string, changed func(string) bool) *cerr.CustomError {
 	cro.Features = createFeatures(c.Backend(), changed)
 
 	// gitignore templates are only applied on an initialized repo; names are case-sensitive
-	// Bitbucket has no gitignore templates
-	if InitializeRepo && c.Backend() != gitoperationslib.BackendBitbucket {
+	// Bitbucket and GitLab have no gitignore templates
+	if InitializeRepo && c.Backend() != gitoperationslib.BackendBitbucket && c.Backend() != gitoperationslib.BackendGitLab {
 		cro.Gitignores = []string{"Go"}
 	}
 

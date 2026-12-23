@@ -66,8 +66,8 @@ func init() {
 	historyListCmd.Flags().StringVarP(&history.ListRef, "ref", "r", "", "branch, tag or commit to start from (default: the checked out branch, from a clone; else the default branch)")
 	historyListCmd.Flags().StringVarP(&history.ListPath, "path", "p", "", "only the commits that touched this file or directory")
 	historyListCmd.Flags().IntVarP(&history.ListLimit, "limit", "n", 30, "maximum number of commits to list (0: all)")
-	historyListCmd.Flags().StringVar(&history.ListSince, "since", "", "only the commits authored on or after this date (GitHub only)")
-	historyListCmd.Flags().StringVar(&history.ListUntil, "until", "", "only the commits authored on or before this date (GitHub only)")
+	historyListCmd.Flags().StringVar(&history.ListSince, "since", "", "only the commits authored on or after this date (GitHub, GitLab)")
+	historyListCmd.Flags().StringVar(&history.ListUntil, "until", "", "only the commits authored on or before this date (GitHub, GitLab)")
 	historyListCmd.Flags().BoolVarP(&history.JSONoutput, "json", "j", false, "output as JSON")
 	historyGetCmd.Flags().BoolVarP(&history.JSONoutput, "json", "j", false, "output as JSON")
 

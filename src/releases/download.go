@@ -74,7 +74,7 @@ func DownloadAsset(repo, tag string, assets []string) ([]gol.Asset, *cerr.Custom
 	// Download each validated asset
 	rels := c.Releases()
 	for _, asset := range toDownload {
-		if ce := saveAssetToFile(ctx, rels, OwnerOrg, repo, tag, asset.Name); ce != nil {
+		if ce := saveAssetToFile(ctx, rels, owner, repo, tag, asset.Name); ce != nil {
 			return nil, ce
 		}
 	}

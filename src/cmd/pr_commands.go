@@ -95,9 +95,10 @@ var prMergeCmd = &cobra.Command{
 	Short: "Merges a pull request",
 	Long: `-m, --method is merge (the default: a merge commit), squash, rebase, rebase-merge (rebase, then a merge commit),
 fast-forward-only, or manually-merged (only marks as merged a pull request whose commits are already in the base);
-GitHub only offers merge, squash and rebase.
+GitHub only offers merge, squash and rebase; GitLab merges with the project's own method (merge) or squashes.
 The merge fails if the head branch moved since gitclt checked it. Drafts, closed and conflicting pull requests are refused.
---auto schedules the merge for when the checks pass (not on Bitbucket); --cancel-auto cancels such a schedule.`,
+--auto schedules the merge for when the checks pass (not on Bitbucket; GitLab merges at once when no pipeline runs);
+--cancel-auto cancels such a schedule.`,
 	Args: cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		repo, rest := splitRepo(args, 1)
@@ -144,7 +145,7 @@ var prReviewCmd = &cobra.Command{
 	Short: "Reviews a pull request, as the connection's user: approve, request changes, or comment",
 	Long: `Pass exactly one of -a (--approve), -x (--request-changes), -n (--comment); the last two need a text (-m).
 The authors of a pull request cannot approve it, nor request changes on it (Forgejo, GitHub): review it with another
-user's connection (-c).`,
+user's connection (-c). GitLab lets authors approve (a project setting), and its API cannot request changes.`,
 	Args: cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		repo, rest := splitRepo(args, 1)

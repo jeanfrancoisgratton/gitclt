@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026.12.23
+
+### Added
+
+- GitLab as a fourth forge (`servertype: gitlab`), on gitoperationslib 1.12.0: gitlab.com, or a self-managed instance (the connection URL is its web address, relative root included). GitLab connections need a token (scope `api`); a username and password are refused.
+- GitLab owners are groups nested at any depth: `-o acme/platform`, and `<REPO>` and its owner read from a clone whose remote is `acme/platform/backend`.
+- Most commands work on GitLab: repositories, branches and tags, branch and tag protection, merge requests (as `pr`), issues, releases (uploads go to the project's package registry), webhooks, collaborators, CI variables and secrets, history. Not yet: workflow runs, runners, tokens, account and administration commands.
+
+### Changed
+
+- Help texts name GitLab where it differs: no drafts or prereleases in `release`, issues numbered apart from merge requests, GitLab's merge method in `pr merge`, webhook branch filters, authorization headers and secrets.
+- `branch protection` shows only what a GitLab protected branch has (who pushes, who merges, force pushes).
+- `repo create --initialize` asks for no gitignore template on GitLab, which has none.
+
+### Fixed
+
+- `release download-asset` looked the release up without its owner unless `-o` was passed: it now uses the owner it resolved (from the clone, the connection, or your username).
+
 ## [1.11.0] - 2026.12.03
 
 ### Added

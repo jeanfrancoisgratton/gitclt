@@ -85,6 +85,15 @@ func renderRule(r *gol.BranchProtection, backend gol.Backend) {
 	line := func(label, value string) { _, _ = fmt.Fprintf(w, "%s\t%s\n", hftx.Blue(label+":"), value) }
 
 	line("Pattern", patternOf(r))
+	if backend == gol.BackendGitLab {
+		// GitLab's protected branches say who pushes and merges: approvals and checks are kept elsewhere there
+		line("Applies to admins", shared.Sign(r.ApplyToAdmins))
+		line("Direct push", who(r.PushAllowlist))
+		line("Merge", who(r.MergeAllowlist))
+		line("Force push", allowedBlocked(r.AllowForcePush))
+		_ = w.Flush()
+		return
+	}
 	if r.ID != 0 {
 		line("Ruleset ID", fmt.Sprint(r.ID))
 	}

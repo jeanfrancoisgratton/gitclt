@@ -15,9 +15,10 @@ import (
 var issueCmd = &cobra.Command{
 	Use:     "issue",
 	Aliases: []string{"issues"},
-	Short:   "Issue commands, with their comments, labels and milestones (Forgejo, GitHub)",
+	Short:   "Issue commands, with their comments, labels and milestones (Forgejo, GitHub, GitLab)",
 	Long: `Issues, on the server; Bitbucket Cloud retired its issue tracker.
-<NUMBER> is the issue's number, with or without a leading # (12 or #12).
+<NUMBER> is the issue's number, with or without a leading # (12 or #12). GitLab numbers issues and merge requests
+apart: there, <NUMBER> is always an issue.
 Issues and pull requests share one number sequence: get, close, reopen, delete and lock refuse a pull request's number; edit and comment accept it,
 which is how a pull request gets labels, a milestone or comments.`,
 }

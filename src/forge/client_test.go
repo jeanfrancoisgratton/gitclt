@@ -6,7 +6,6 @@ package forge
 import (
 	"context"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"gitclt/connections"
 	"gitclt/shared"
@@ -348,22 +347,34 @@ func TestIsGitlabDotCom(t *testing.T) {
 	}
 }
 
-// The library's GitLab backend is a stub: connecting works, makes no request, and every operation is refused
+// A GitLab connection goes to the instance's API, relative root included, with the token; gitlab.com needs no base URL
 func TestConnect_Gitlab(t *testing.T) {
-	for _, url := range []string{"https://gitlab.com", "https://git.example.org/gitlab"} {
-		writeRegistry(t, `{"url":"`+url+`","token":"glpat-x","servertype":"gitlab"}`)
-		c, err := Connect(context.Background(), "")
-		if err != nil {
-			t.Fatalf("%s: %s", url, err.Error())
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.EscapedPath() != "/gitlab/api/v4/groups/acme%2Fplatform/projects" || r.Header.Get("Private-Token") != "glpat-x" {
+			t.Errorf("request %s, token %q", r.URL.EscapedPath(), r.Header.Get("Private-Token"))
 		}
-		if c.Backend() != gol.BackendGitLab {
-			t.Errorf("%s: backend %s", url, c.Backend())
-		}
-		if ce := c.Require(gol.CapRepos, "repositories are not available yet on GitLab"); ce == nil || ce.Title != "Unsupported operation" {
-			t.Errorf("%s: Require: %+v", url, ce)
-		}
-		if _, e := c.Repos().List(context.Background(), "acme/platform", gol.ListOptions{}); !errors.Is(e, gol.ErrNotSupported) {
-			t.Errorf("%s: Repos().List: %v", url, e)
-		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{"id":1,"path":"backend","path_with_namespace":"acme/platform/backend","namespace":{"full_path":"acme/platform"}}]`))
+	}))
+	defer srv.Close()
+	writeRegistry(t, `{"url":"`+srv.URL+`/gitlab","token":"glpat-x","servertype":"gitlab"}`)
+	c, err := Connect(context.Background(), "")
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	if c.Backend() != gol.BackendGitLab || c.Require(gol.CapRepos, "") != nil {
+		t.Errorf("backend %s, capabilities %s", c.Backend(), c.Capabilities())
+	}
+	if ce := c.RequireAdmin(); ce == nil {
+		t.Error("RequireAdmin accepted GitLab")
+	}
+	page, e := c.Repos().List(context.Background(), "acme/platform", gol.ListOptions{})
+	if e != nil || len(page.Items) != 1 || page.Items[0].Owner != "acme/platform" || page.Items[0].Name != "backend" {
+		t.Errorf("List = %+v, %v", page, e)
+	}
+
+	writeRegistry(t, `{"url":"https://gitlab.com","token":"glpat-x","servertype":"gitlab"}`)
+	if c, err = Connect(context.Background(), ""); err != nil || c.Backend() != gol.BackendGitLab {
+		t.Errorf("gitlab.com: %+v", err)
 	}
 }

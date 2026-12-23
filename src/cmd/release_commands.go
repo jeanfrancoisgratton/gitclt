@@ -17,7 +17,8 @@ var releaseCmd = &cobra.Command{
 	Aliases: []string{"rel"},
 	Short:   "Release commands",
 	Long: `Releases are the forge's own records attached to a tag; files (assets) are attached to releases, never to tags.
-Forgejo and GitHub only: Bitbucket Cloud has no releases.`,
+Forgejo, GitHub and GitLab: Bitbucket Cloud has no releases. GitLab has neither drafts nor prereleases: upload's
+draft and prerelease options, and publish, are refused there.`,
 }
 
 var releaseUploadCmd = &cobra.Command{
@@ -27,7 +28,7 @@ var releaseUploadCmd = &cobra.Command{
 		"  gitclt release upload myrepo v1.2.0 pkg-1.2.0.x86_64.rpm\n" +
 		"  gitclt rel up --create -r myrepo v1.2.0 __redhat/*.rpm __debian/*.deb __alpine/*.apk\n" +
 		"  gitclt rel up --create --draft --prerelease -o myorg myrepo v2.0.0-rc1 dist/*",
-	Short: "Uploads files to the release of a tag; Forgejo and GitHub only",
+	Short: "Uploads files to the release of a tag; not on Bitbucket",
 	Long: `<REPO> is the repository, <TAG> the tag whose release gets the files, and <FILE>... the local files to upload.
 From inside a clone, <REPO> can be left out with a single file; for several, use . as <REPO>: gitclt rel up . v1.2.0 a.rpm b.deb
 Each file becomes an asset of the release, named after its base name (dist/pkg.rpm is uploaded as pkg.rpm).
@@ -50,7 +51,7 @@ var releaseListCmd = &cobra.Command{
 	Use:     "list [<REPO>]",
 	Aliases: []string{"ls"},
 	Example: "  gitclt release list [-c CONNECTION] [-o OWNER] [-j] [<REPO>]",
-	Short:   "Lists the releases of a repository, drafts included; Forgejo and GitHub only",
+	Short:   "Lists the releases of a repository, drafts included; not on Bitbucket",
 	Args:    cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		repo, _ := splitRepo(args, 0)
@@ -65,7 +66,7 @@ var releaseDeleteCmd = &cobra.Command{
 	Aliases: []string{"rm"},
 	Example: "  gitclt release delete [-c CONNECTION] [-o OWNER] [-y] [<REPO>] <TAG>...\n" +
 		"  gitclt rel rm -y myrepo v1.2.0-rc1 v1.2.0-rc2",
-	Short: "Deletes the releases of tags, with their assets; Forgejo and GitHub only",
+	Short: "Deletes the releases of tags, with their assets; not on Bitbucket",
 	Long: `<REPO> is the repository, and <TAG>... the tags whose releases are deleted, drafts included.
 The release's assets go with it; the tags themselves stay on the server.
 Every tag is checked before asking; the run stops at the first failed deletion, and the releases deleted before it stay deleted.`,
@@ -82,7 +83,7 @@ var releaseAssetsCmd = &cobra.Command{
 	Use:     "list-assets [<REPO>] <TAG>",
 	Aliases: []string{"lsa"},
 	Example: "  gitclt release list-assets [-c CONNECTION] [-o OWNER] [-j] [<REPO>] <TAG>",
-	Short:   "Lists the files attached to the release of a tag; Forgejo and GitHub only",
+	Short:   "Lists the files attached to the release of a tag; not on Bitbucket",
 	Args:    cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		repo, rest := splitRepo(args, 1)
@@ -97,7 +98,7 @@ var releaseDeleteAssetsCmd = &cobra.Command{
 	Aliases: []string{"rma"},
 	Example: "  gitclt release delete-assets [-c CONNECTION] [-o OWNER] [-y] [<REPO>] <TAG> <ASSET>...\n" +
 		"  gitclt rel rma myrepo v1.2.0 pkg-1.2.0.x86_64.rpm pkg_1.2.0_amd64.deb",
-	Short: "Deletes files attached to the release of a tag; Forgejo and GitHub only",
+	Short: "Deletes files attached to the release of a tag; not on Bitbucket",
 	Long: `<REPO> is the repository, <TAG> the tag whose release has the files, and <ASSET>... the asset names (see release assets).
 Every name is checked before asking; the run stops at the first failed deletion, and the assets deleted before it stay deleted.`,
 	Args: cobra.MinimumNArgs(2),
@@ -115,7 +116,7 @@ var releaseEditCmd = &cobra.Command{
 	Example: "  gitclt release edit [-c CONNECTION] [-o OWNER] [flags] [<REPO>] <TAG>\n" +
 		"  gitclt rel edit --title \"Version 1.2.0\" --notes-file docs/notes-1.2.0.md myrepo v1.2.0\n" +
 		"  gitclt rel edit --prerelease=false --draft=false myrepo v2.0.0",
-	Short: "Edits the release of a tag; only the flags passed are changed; Forgejo and GitHub only",
+	Short: "Edits the release of a tag; only the flags passed are changed; not on Bitbucket",
 	Long: `<REPO> is the repository, and <TAG> the tag whose release is edited, drafts included.
 Only the fields whose flag is passed are sent to the server; everything else is left unchanged.
 Boolean flags can be revoked with =false: --draft=false publishes a draft (see release publish), and --draft turns
