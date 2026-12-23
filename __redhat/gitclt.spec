@@ -55,6 +55,14 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Wed Dec 23 2026 Binary package builder <builder@famillegratton.net> 1.12.1-1
+- minor gitlab fixes
+- version bump to trigger ci/cd
+- feature: added gitlab support
+- GitLab groundwork: gitlab server type on a stub backend, nested group owners
+- refactoring: moved directories around, no functional effect
+- chore: update changelog for 1.11.0-1
+
 * Wed Dec 02 2026 Binary package builder <builder@famillegratton.net> 1.11.0-1
 - removed the newly-created release recreate, split of delete/delete-asset
 - housekeeping: version bump
