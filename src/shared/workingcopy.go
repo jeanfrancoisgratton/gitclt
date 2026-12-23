@@ -55,9 +55,10 @@ func ReadWorkingCopy(dir string) (*WorkingCopy, error) {
 // MatchesRepo tells if one of the remotes' URLs points to owner/repo, whatever the host and protocol
 // https://forge/owner/repo(.git), ssh://git@forge:2222/owner/repo, git@forge:owner/repo.git...
 // An empty owner matches any owner; a remote that is a local path matches nothing
+// The owner can be a GitLab group and subgroups (acme/platform): it matches the end of the remote's path
 func (r *WorkingCopy) MatchesRepo(owner, repo string) bool {
 	for _, u := range r.Remotes {
-		if _, o, n, ok := local.ParseRemoteURL(u); ok && (owner == "" || strings.EqualFold(o, owner)) && strings.EqualFold(n, repo) {
+		if _, o, n, ok := local.ParseRemoteURLNested(u); ok && local.OwnerMatches(o, owner) && strings.EqualFold(n, repo) {
 			return true
 		}
 	}

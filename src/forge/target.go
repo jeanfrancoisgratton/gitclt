@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"gitclt/connections"
 	"os"
 	"strings"
 
@@ -24,7 +25,7 @@ func (c *Client) Target(ctx context.Context, flag, repo string) (string, string,
 	var here *local.RemoteRepo
 	cwd, e := os.Getwd()
 	if e == nil {
-		here, e = inferRepo(cwd, c.Connection.URL)
+		here, e = inferRepo(cwd, c.Connection.URL, c.RepoOnOptions()...)
 	}
 
 	if repo == "" {
@@ -45,15 +46,24 @@ func (c *Client) Target(ctx context.Context, flag, repo string) (string, string,
 	return owner, repo, ce
 }
 
+// RepoOnOptions tells local.Repo.RepoOn how this connection's forge names repositories: GitLab's owners are groups and
+// subgroups of any depth (acme/platform/backend is owned by acme/platform), the other forges' owners are one name
+func (c *Client) RepoOnOptions() []local.RepoOnOption {
+	if c.Connection.ServerType == connections.ServerTypeGitlab {
+		return []local.RepoOnOption{local.NestedOwners()}
+	}
+	return nil
+}
+
 // inferRepo finds the repository that the clone holding dir is of, on the server at serverURL (see local.Repo.RepoOn);
 // with no remote on that server, the connection is likely the wrong one
-func inferRepo(dir, serverURL string) (*local.RemoteRepo, error) {
+func inferRepo(dir, serverURL string, opts ...local.RepoOnOption) (*local.RemoteRepo, error) {
 	repo, err := local.Open(dir)
 	if err != nil {
 		return nil, err
 	}
 	defer repo.Close()
-	r, err := repo.RepoOn(serverURL)
+	r, err := repo.RepoOn(serverURL, opts...)
 	if errors.Is(err, local.ErrNoRemoteOnHost) {
 		err = fmt.Errorf("%w; choose the matching connection with -c", err)
 	}

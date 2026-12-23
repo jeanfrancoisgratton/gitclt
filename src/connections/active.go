@@ -13,6 +13,9 @@ import (
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 )
 
+// The forges whose API takes no password, by display name
+var tokenOnly = map[ServerType]string{ServerTypeGithub: "GitHub", ServerTypeGitlab: "GitLab"}
+
 // Fetches the named connection (an empty name means the default connection), and decides how to use it
 // The token always takes precedence over the username/password pair
 func ResolveConnection(name string) (ActiveConnection, *cerr.CustomError) {
@@ -34,10 +37,10 @@ func ResolveConnection(name string) (ActiveConnection, *cerr.CustomError) {
 		ac.Auth = AuthToken
 		ac.Token = c.Token
 	} else {
-		// GitHub dropped password authentication on its REST API
-		if c.ServerType == ServerTypeGithub {
+		// GitHub dropped password authentication on its REST API, and GitLab's never had it
+		if forge, ok := tokenOnly[c.ServerType]; ok {
 			return ActiveConnection{}, &cerr.CustomError{Title: "Invalid connection",
-				Message: fmt.Sprintf("Connection %s: GitHub requires an API token; fix it with: gitclt conn edit %s", name, name)}
+				Message: fmt.Sprintf("Connection %s: %s requires an API token; fix it with: gitclt conn edit %s", name, forge, name)}
 		}
 		ac.Auth = AuthBasic
 		ac.Password = c.Password

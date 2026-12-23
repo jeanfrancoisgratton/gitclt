@@ -21,6 +21,7 @@ import (
 	"github.com/jeanfrancoisgratton/gitoperationslib/bitbucket"
 	"github.com/jeanfrancoisgratton/gitoperationslib/forgejo"
 	"github.com/jeanfrancoisgratton/gitoperationslib/github"
+	"github.com/jeanfrancoisgratton/gitoperationslib/gitlab"
 )
 
 // Resolves the named connection (an empty name means the default connection), and opens a gitoperationslib client on it
@@ -73,6 +74,15 @@ func Connect(ctx context.Context, connName string) (*Client, *cerr.CustomError) 
 			opts = append(opts, bitbucket.WithBaseURL(ac.URL))
 		}
 		gc, gerr = bitbucket.New(creds, opts...)
+	case connections.ServerTypeGitlab:
+		// gitlab.com or self-managed; ResolveConnection() already refused GitLab connections without a token
+		// The library's GitLab backend is a stub for now: every operation answers ErrNotSupported
+		opts := []gitlab.Option{gitlab.WithHTTPClient(httpClient()), gitlab.WithUserAgent(userAgent)}
+		if !isGitlabDotCom(ac.URL) {
+			// The instance's web address, with its relative root if any; the library derives the API's
+			opts = append(opts, gitlab.WithBaseURL(ac.URL))
+		}
+		gc, gerr = gitlab.New(ac.Token, opts...)
 	default:
 		return nil, &cerr.CustomError{Title: "Invalid connection", Message: fmt.Sprintf("Connection %s: unsupported server type '%s'", ac.Name, ac.ServerType)}
 	}
@@ -150,6 +160,19 @@ func isBitbucketDotOrg(serverURL string) bool {
 	switch strings.ToLower(u.Hostname()) {
 	case "bitbucket.org", "www.bitbucket.org", "api.bitbucket.org":
 		return true
+	}
+	return false
+}
+
+// gitlab.com is the library's default; a path after it is no gitlab.com address
+func isGitlabDotCom(serverURL string) bool {
+	u, err := url.Parse(serverURL)
+	if err != nil {
+		return false
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "gitlab.com", "www.gitlab.com":
+		return strings.Trim(u.Path, "/") == ""
 	}
 	return false
 }

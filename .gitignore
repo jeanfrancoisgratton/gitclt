@@ -24,3 +24,6 @@ _SCRATCHPAD/
 
 src/.depupdate*
 __staging/
+
+go.work
+go.work.sum

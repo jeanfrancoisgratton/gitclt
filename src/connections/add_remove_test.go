@@ -77,7 +77,7 @@ func TestAddConnection_Errors(t *testing.T) {
 		t.Fatalf("existing: got %+v", err)
 	}
 	// Refused right after the first prompt
-	if _, err := addConnection(t, "y", "gitlab"); err == nil || err.Title != "Invalid server type" {
+	if _, err := addConnection(t, "y", "sourcehut"); err == nil || err.Title != "Invalid server type" {
 		t.Fatalf("server type: got %+v", err)
 	}
 	// No way to authenticate

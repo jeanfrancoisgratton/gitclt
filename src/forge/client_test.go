@@ -6,6 +6,7 @@ package forge
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"gitclt/connections"
 	"gitclt/shared"
@@ -335,5 +336,34 @@ func TestConnectWithPassword(t *testing.T) {
 	_, err = ConnectWithPassword(context.Background(), ac, "me", "pw")
 	if err == nil || err.Code != http.StatusUnauthorized || !strings.Contains(err.Message, "--otp") {
 		t.Fatalf("no OTP: got %+v", err)
+	}
+}
+
+func TestIsGitlabDotCom(t *testing.T) {
+	for u, want := range map[string]bool{"https://gitlab.com": true, "https://GitLab.com/": true,
+		"https://www.gitlab.com": true, "https://gitlab.com/acme": false, "https://gitlab.example.com": false, "::bad::": false} {
+		if got := isGitlabDotCom(u); got != want {
+			t.Errorf("%s: got %v", u, got)
+		}
+	}
+}
+
+// The library's GitLab backend is a stub: connecting works, makes no request, and every operation is refused
+func TestConnect_Gitlab(t *testing.T) {
+	for _, url := range []string{"https://gitlab.com", "https://git.example.org/gitlab"} {
+		writeRegistry(t, `{"url":"`+url+`","token":"glpat-x","servertype":"gitlab"}`)
+		c, err := Connect(context.Background(), "")
+		if err != nil {
+			t.Fatalf("%s: %s", url, err.Error())
+		}
+		if c.Backend() != gol.BackendGitLab {
+			t.Errorf("%s: backend %s", url, c.Backend())
+		}
+		if ce := c.Require(gol.CapRepos, "repositories are not available yet on GitLab"); ce == nil || ce.Title != "Unsupported operation" {
+			t.Errorf("%s: Require: %+v", url, ce)
+		}
+		if _, e := c.Repos().List(context.Background(), "acme/platform", gol.ListOptions{}); !errors.Is(e, gol.ErrNotSupported) {
+			t.Errorf("%s: Repos().List: %v", url, e)
+		}
 	}
 }

@@ -67,3 +67,35 @@ func TestTarget_CannotTell(t *testing.T) {
 		t.Fatalf("named: %q/%q, %+v", owner, repo, err)
 	}
 }
+
+// GitLab's owners are groups and subgroups of any depth; the other forges' remain one segment
+func TestTarget_GitlabNested(t *testing.T) {
+	clone(t, "[remote \"origin\"]\n\turl = git@gitlab.com:acme/platform/backend.git\n")
+	gl := &Client{Connection: connections.ActiveConnection{URL: "https://gitlab.com", ServerType: connections.ServerTypeGitlab, Owner: "org"}}
+	for _, tc := range []struct {
+		name, flag, repo, owner, wantRepo string
+	}{
+		{"all from the clone", "", "", "acme/platform", "backend"},
+		{"the clone's own name: its owner", "", "backend", "acme/platform", "backend"},
+		{"-o wins, nested too", "acme/other", "", "acme/other", "backend"},
+		{"another repository: as always", "", "api", "org", "api"},
+	} {
+		owner, repo, err := gl.Target(context.Background(), tc.flag, tc.repo)
+		if err != nil || owner != tc.owner || repo != tc.wantRepo {
+			t.Errorf("%s: got %q/%q, %+v", tc.name, owner, repo, err)
+		}
+	}
+
+	// The same remote, read for another forge, keeps the last segment
+	other := &Client{Connection: connections.ActiveConnection{URL: "https://gitlab.com", ServerType: connections.ServerTypeForgejo}}
+	if owner, repo, err := other.Target(context.Background(), "", ""); err != nil || owner != "platform" || repo != "backend" {
+		t.Errorf("not GitLab: got %q/%q, %+v", owner, repo, err)
+	}
+
+	// A self-managed instance under a relative root: the root is not part of the owner
+	clone(t, "[remote \"origin\"]\n\turl = https://git.example.org/gitlab/acme/platform/backend.git\n")
+	sm := &Client{Connection: connections.ActiveConnection{URL: "https://git.example.org/gitlab", ServerType: connections.ServerTypeGitlab}}
+	if owner, repo, err := sm.Target(context.Background(), "", ""); err != nil || owner != "acme/platform" || repo != "backend" {
+		t.Errorf("relative root: got %q/%q, %+v", owner, repo, err)
+	}
+}

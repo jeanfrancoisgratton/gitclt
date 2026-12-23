@@ -108,6 +108,11 @@ func TestMatchesRepo(t *testing.T) {
 		{"https://forge.example/acme/web.git", "other", "web", false},
 		{"https://forge.example/acme/website.git", "acme", "web", false},
 		{"web", "", "web", false},
+		// GitLab groups and subgroups
+		{"git@gitlab.com:acme/platform/backend.git", "acme/platform", "backend", true},
+		{"git@gitlab.com:acme/platform/backend.git", "platform", "backend", true},
+		{"git@gitlab.com:acme/platform/backend.git", "acme", "backend", false},
+		{"git@gitlab.com:acme/platform/backend.git", "other/platform", "backend", false},
 	} {
 		r := &WorkingCopy{Remotes: []string{"https://elsewhere/x/y", tc.url}}
 		if got := r.MatchesRepo(tc.owner, tc.repo); got != tc.want {

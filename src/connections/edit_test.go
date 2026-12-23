@@ -63,7 +63,7 @@ func TestEditConnection_Errors(t *testing.T) {
 	if _, err := editConnection(t, "nosuch"); err == nil || err.Title != "Unknown connection" {
 		t.Fatalf("unknown: got %+v", err)
 	}
-	if _, err := editConnection(t, "y", "gitlab"); err == nil || err.Title != "Invalid server type" {
+	if _, err := editConnection(t, "y", "sourcehut"); err == nil || err.Title != "Invalid server type" {
 		t.Fatalf("server type: got %+v", err)
 	}
 	// Clearing the only credential: refused, and the file is untouched

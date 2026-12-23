@@ -4,6 +4,7 @@
 package connections
 
 import (
+	"strings"
 	"testing"
 
 	"gitclt/testutil"
@@ -14,6 +15,7 @@ func TestResolveConnection(t *testing.T) {
 		"both":{"url":"https://both/","token":"tok","username":"me","password":"pw","servertype":"forgejo"},
 		"basic":{"url":"https://basic","username":"me","password":"pw","servertype":"bitbucket"},
 		"gh":{"url":"https://github.com","username":"me","password":"pw","servertype":"github"},
+		"gl":{"url":"https://gitlab.com","username":"me","password":"pw","servertype":"gitlab"},
 		"badurl":{"url":"not a url","token":"tok","servertype":"forgejo"}},
 		"default_connection":"both"}`)
 
@@ -38,6 +40,10 @@ func TestResolveConnection(t *testing.T) {
 	// GitHub has no password authentication on its REST API
 	if _, err = ResolveConnection("gh"); err == nil || err.Title != "Invalid connection" {
 		t.Fatalf("gh: got %+v", err)
+	}
+	// Neither has GitLab's
+	if _, err = ResolveConnection("gl"); err == nil || err.Title != "Invalid connection" || !strings.Contains(err.Message, "GitLab") {
+		t.Fatalf("gl: got %+v", err)
 	}
 	if _, err = ResolveConnection("badurl"); err == nil || err.Title != "Invalid connection" {
 		t.Fatalf("badurl: got %+v", err)

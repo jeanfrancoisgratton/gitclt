@@ -61,7 +61,7 @@ func cloneRemote(c *forge.Client, repo *local.Repo) string {
 	if c == nil || repo == nil {
 		return ""
 	}
-	if rr, e := repo.RepoOn(c.Connection.URL); e == nil {
+	if rr, e := repo.RepoOn(c.Connection.URL, c.RepoOnOptions()...); e == nil {
 		return rr.Remote
 	}
 	return ""

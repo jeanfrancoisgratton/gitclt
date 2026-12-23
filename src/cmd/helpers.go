@@ -61,7 +61,7 @@ func printTargetsError(e *cerr.CustomError) {
 	fmt.Println(e.Error())
 }
 
-const ownerFlagHelp = "user, organization or workspace that owns the repository (default: the current clone's, for its repository; else the connection's owner, else your username)"
+const ownerFlagHelp = "user, organization, workspace or GitLab group (ex: acme/platform) that owns the repository (default: the current clone's, for its repository; else the connection's owner, else your username)"
 
 const repoInferenceHelp = `From inside a clone (anywhere in it), <REPO> and -o can be left out: they are read from the remote that is on the
 connection's server (origin if several are), so -c picks which forge is asked about. Outside a clone, or with no remote on

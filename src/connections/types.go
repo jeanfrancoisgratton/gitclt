@@ -19,6 +19,7 @@ const (
 	ServerTypeForgejo
 	ServerTypeGithub
 	ServerTypeBitBucket
+	ServerTypeGitlab
 	serverTypeCount
 )
 
@@ -28,6 +29,7 @@ var serverTypeNames = [serverTypeCount]string{
 	ServerTypeForgejo:   "forgejo",
 	ServerTypeGithub:    "github",
 	ServerTypeBitBucket: "bitbucket",
+	ServerTypeGitlab:    "gitlab",
 }
 
 type ConnectionStruct struct {
@@ -35,7 +37,7 @@ type ConnectionStruct struct {
 	Token      string     `json:"token,omitempty"`
 	Username   string     `json:"username,omitempty"`
 	Password   string     `json:"password,omitempty"`
-	Owner      string     `json:"owner,omitempty"` // default repository owner (user, org or Bitbucket workspace); empty: the username
+	Owner      string     `json:"owner,omitempty"` // default repository owner (user, org, Bitbucket workspace or GitLab group, ex: acme/platform); empty: the username
 	ServerType ServerType `json:"servertype"`
 }
 
