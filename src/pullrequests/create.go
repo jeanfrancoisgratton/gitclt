@@ -16,7 +16,7 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // CreatePR opens a pull request of owner/repo, from head into base (the default branch when empty)

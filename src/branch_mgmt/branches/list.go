@@ -16,7 +16,7 @@ import (
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
 	"github.com/jeanfrancoisgratton/gitoperationslib/branchinfo"
 	"github.com/jeanfrancoisgratton/gitoperationslib/local"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // ListBranches lists the branches of owner/reponame: those of the local working copy (the current directory),

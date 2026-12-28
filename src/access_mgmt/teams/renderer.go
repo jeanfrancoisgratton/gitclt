@@ -14,7 +14,7 @@ import (
 	"text/tabwriter"
 
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/jedib0t/go-pretty/v6/text"
 )

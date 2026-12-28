@@ -11,8 +11,8 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hffsfx "github.com/jeanfrancoisgratton/helperFunctions/v5/filesystemfx"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hffsfx "github.com/jeanfrancoisgratton/helperFunctions/v6/filesystemfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // DownloadAsset : the name says it all... :-)

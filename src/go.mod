@@ -5,8 +5,8 @@ go 1.27.4
 require (
 	github.com/jeanfrancoisgratton/customError/v3 v3.1.1
 	github.com/jeanfrancoisgratton/gitoperationslib v1.12.2
-	github.com/jeanfrancoisgratton/helperFunctions/v5 v5.11.0
-	github.com/jedib0t/go-pretty/v6 v6.9.6
+	github.com/jeanfrancoisgratton/helperFunctions/v6 v6.1.0
+	github.com/jedib0t/go-pretty/v6 v6.10.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	golang.org/x/term v0.49.0
@@ -33,7 +33,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.34 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
-	github.com/xo/terminfo v1.3.1 // indirect
+	github.com/xo/terminfo v1.4.0 // indirect
 	gitlab.com/gitlab-org/api/client-go v1.46.0 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect

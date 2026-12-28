@@ -18,8 +18,9 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 	"golang.org/x/term"
 )
 
@@ -127,7 +128,7 @@ func promptValue(name string) (string, *cerr.CustomError) {
 		return "", &cerr.CustomError{Title: "Unable to read the value",
 			Message: "it cannot be asked for without a terminal; use --from-file or --stdin"}
 	}
-	value := hf.GetPassword("Enter the value of "+name+": ", shared.DebugMode)
+	value, _ := hfp.GetPassword("Enter the value of "+name+": ", shared.DebugMode)
 	if value == "" {
 		return "", &cerr.CustomError{Title: "Unable to read the value", Message: "nothing was entered"}
 	}

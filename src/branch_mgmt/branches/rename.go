@@ -12,7 +12,7 @@ import (
 	"gitclt/shared"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // RenameBranch renames a branch of owner/repo on the server; the local working copy is never touched

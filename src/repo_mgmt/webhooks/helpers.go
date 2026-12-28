@@ -18,8 +18,9 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 	"golang.org/x/term"
 )
 
@@ -147,7 +148,7 @@ func readSecret(file string, prompt bool, what string) (string, bool, *cerr.Cust
 			return "", false, &cerr.CustomError{Title: "Unable to read the " + what,
 				Message: "it cannot be asked for without a terminal; read it from a file instead"}
 		}
-		value := hf.GetPassword("Enter the "+what+": ", shared.DebugMode)
+		value, _ := hfp.GetPassword("Enter the "+what+": ", shared.DebugMode)
 		if value == "" {
 			return "", false, &cerr.CustomError{Title: "Unable to read the " + what, Message: "nothing was entered"}
 		}

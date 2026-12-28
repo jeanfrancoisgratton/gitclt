@@ -13,11 +13,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
+	hfc "github.com/jeanfrancoisgratton/helperFunctions/v6/crypto"
 )
 
 func connectionsFilePath() string {
@@ -25,32 +23,19 @@ func connectionsFilePath() string {
 }
 
 func safeDecodeString(s string) string {
-	// helperFunctions.DecodeString() panics if the input is not a valid
-	// ciphertext produced by helperFunctions.EncodeString(). Since users may
-	// still edit the connections file manually with cleartext secrets, fall back to
-	// the original string. A cleartext value that happens to be valid base64 (ex: a
-	// hex token) will not panic but decode to garbage, so we also reject non-printable results.
+	// Users may still edit the connections file manually with cleartext secrets.
+	// crypto.DecryptString() returns an error (never panics) when the input is not a
+	// ciphertext produced by crypto.EncryptString(); it then returns "", so we fall back
+	// to the original string. AES-GCM authenticates the payload: a cleartext value that
+	// happens to be valid base64 (ex: a hex token) fails with an error instead of
+	// decoding to garbage.
 	if strings.TrimSpace(s) == "" {
 		return ""
 	}
 
-	decoded := s
-	func() {
-		defer func() {
-			if recover() != nil {
-				decoded = s
-			}
-		}()
-		decoded = hf.DecodeString(s, "")
-	}()
-
-	if !utf8.ValidString(decoded) {
+	decoded, err := hfc.DecryptString(s, "")
+	if err != nil {
 		return s
-	}
-	for _, r := range decoded {
-		if !unicode.IsPrint(r) {
-			return s
-		}
 	}
 	return decoded
 }
@@ -59,7 +44,8 @@ func encodeString(s string) string {
 	if s == "" {
 		return ""
 	}
-	return hf.EncodeString(s, "")
+	rs, _ := hfc.EncryptString(s, "")
+	return rs
 }
 
 // Load the JSON connections file in the user's config directory, and store it into a data type (struct)

@@ -12,7 +12,7 @@ import (
 	"gitclt/shared"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 func DeleteTeam(orgname, teamname string) *cerr.CustomError {

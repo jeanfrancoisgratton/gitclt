@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strings"
 
-	hfpager "github.com/jeanfrancoisgratton/helperFunctions/v5/pager"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hfpager "github.com/jeanfrancoisgratton/helperFunctions/v6/pager"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 	"github.com/jedib0t/go-pretty/v6/text"
 )
 

@@ -11,8 +11,9 @@ import (
 	"strings"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // Prompts for a new value; an empty answer keeps the current one
@@ -41,7 +42,7 @@ func promptSecretKeep(prompt, current string) string {
 	if current != "" {
 		hint = "set"
 	}
-	v := hf.GetPassword(fmt.Sprintf("%s [%s; ENTER keeps, '-' clears]: ", prompt, hint), shared.DebugMode)
+	v, _ := hfp.GetPassword(fmt.Sprintf("%s [%s; ENTER keeps, '-' clears]: ", prompt, hint), shared.DebugMode)
 	switch v {
 	case "":
 		return current
@@ -53,6 +54,7 @@ func promptSecretKeep(prompt, current string) string {
 }
 
 // Edits the connection in-place: the entry is replaced, never duplicated
+
 func EditConnection(name string) *cerr.CustomError {
 	cf, err := LoadConnectionsFile()
 	if err != nil {

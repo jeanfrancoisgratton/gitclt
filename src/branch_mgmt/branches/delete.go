@@ -13,8 +13,8 @@ import (
 	"strings"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // errServerOnly refuses rm and rename without -r: they used to act on the local working copy by default, and a bare

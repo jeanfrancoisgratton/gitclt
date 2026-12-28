@@ -16,7 +16,7 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
 )
 
 // connect opens the client on the selected connection, and decides the repository and its owner (see forge.Client.Target)

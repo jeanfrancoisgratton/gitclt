@@ -17,7 +17,8 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
 	"golang.org/x/term"
 )
 
@@ -54,7 +55,7 @@ func connectWithPassword(ctx context.Context) (*forge.Client, *cerr.CustomError)
 			return nil, &cerr.CustomError{Title: "Unable to authenticate",
 				Message: fmt.Sprintf("Managing tokens needs a password, which cannot be asked for without a terminal; store it with: gitclt conn edit %s", ac.Name)}
 		}
-		password = hf.GetPassword("Enter the password of "+username+" (managing tokens needs it): ", shared.DebugMode)
+		password, _ = hfp.GetPassword("Enter the password of "+username+" (managing tokens needs it): ", shared.DebugMode)
 		if password == "" {
 			return nil, &cerr.CustomError{Title: "Unable to authenticate", Message: "A password is needed to manage tokens"}
 		}

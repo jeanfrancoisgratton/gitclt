@@ -13,8 +13,8 @@ import (
 	"strings"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // DeleteToken deletes an access token of the connection's user, found by name, or by ID if --id was passed (Forgejo only)

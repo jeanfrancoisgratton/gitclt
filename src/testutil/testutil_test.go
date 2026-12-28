@@ -11,7 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
 )
 
 func TestRun_AnswersEachPromptInTurn(t *testing.T) {
@@ -20,7 +21,7 @@ func TestRun_AnswersEachPromptInTurn(t *testing.T) {
 		fmt.Println("some output first")
 		a = hf.GetStringValFromPrompt("first: ")
 		b = hf.GetStringValFromPrompt("second: ")
-		c = hf.GetPassword("third: ", true)
+		c, _ = hfp.GetPassword("third: ", true)
 	}, "one", "", "three")
 
 	if a != "one" || b != "" || c != "three" {

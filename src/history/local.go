@@ -13,7 +13,7 @@ import (
 	"os"
 
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // localClone is the working copy of the current directory, when it is a clone of owner/repo; nil otherwise,

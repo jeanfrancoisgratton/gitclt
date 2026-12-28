@@ -13,8 +13,8 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 func CreateUser(username string, mustchangepassword *bool) *cerr.CustomError {
@@ -34,7 +34,7 @@ func CreateUser(username string, mustchangepassword *bool) *cerr.CustomError {
 		if cuo.MustChangePassword != nil && *cuo.MustChangePassword {
 			fmt.Println(hftx.NoteSign("Note: The following password is temporary as the user will need to change it at first login"))
 		}
-		cuo.Password = hf.GetPassword("Enter the username's password: ", shared.DebugMode)
+		cuo.Password, _ = hfp.GetPassword("Enter the username's password: ", shared.DebugMode)
 	} else {
 		if pw, e := ReadPasswordFile(CreateUserPasswdFile); e != nil {
 			return &cerr.CustomError{Title: "Unable to read password file", Message: e.Error()}

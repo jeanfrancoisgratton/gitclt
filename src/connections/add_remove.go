@@ -11,8 +11,9 @@ import (
 	"strings"
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hf "github.com/jeanfrancoisgratton/helperFunctions/v6"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // A connection needs a known server type, a URL, and some way to authenticate: a token, or a username/password pair
@@ -40,6 +41,7 @@ func AddConnection(name string) *cerr.CustomError {
 	}
 
 	var c ConnectionStruct
+	var ee error
 	// The first supported type is the default
 	dfltType := SupportedServerTypes()[0]
 	st := hf.GetStringValFromPrompt(fmt.Sprintf("Enter the server type (%s) [%s]: ", strings.Join(SupportedServerTypes(), ", "), dfltType))
@@ -50,9 +52,13 @@ func AddConnection(name string) *cerr.CustomError {
 		return err
 	}
 	c.URL = hf.GetStringValFromPrompt("Enter the server URL (ex: https://myserver:myport): ")
-	c.Token = hf.GetPassword("Enter your API token (leave empty if none): ", shared.DebugMode)
+	if c.Token, ee = hfp.GetPassword("Enter your API token (leave empty if none): ", shared.DebugMode); ee != nil {
+		return &cerr.CustomError{Title: "Invalid API token", Message: ee.(error).Error()}
+	}
 	c.Username = hf.GetStringValFromPrompt("Enter your username: ")
-	c.Password = hf.GetPassword("Enter your password: ", shared.DebugMode)
+	if c.Password, ee = hfp.GetPassword("Enter your password: ", shared.DebugMode); ee != nil {
+		return &cerr.CustomError{Title: "Invalid password", Message: ee.(error).Error()}
+	}
 	c.Owner = hf.GetStringValFromPrompt("Enter the default repository owner (user, org, workspace or GitLab group; leave empty for your username): ")
 
 	if err = c.Validate(); err != nil {

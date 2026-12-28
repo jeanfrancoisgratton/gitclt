@@ -12,7 +12,7 @@ import (
 	"runtime"
 	"strings"
 
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 	"github.com/spf13/cobra"
 )
 

@@ -10,8 +10,8 @@ import (
 	"encoding/json/v2"
 
 	"github.com/jeanfrancoisgratton/customError/v3"
-	"github.com/jeanfrancoisgratton/helperFunctions/v5/prettyjson"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	"github.com/jeanfrancoisgratton/helperFunctions/v6/prettyjson"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // Sign shows a boolean as a check mark or a cross, in key/value outputs; table columns keep yes/no, as emoji widths

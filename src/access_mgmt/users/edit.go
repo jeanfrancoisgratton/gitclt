@@ -14,8 +14,8 @@ import (
 
 	cerr "github.com/jeanfrancoisgratton/customError/v3"
 	gol "github.com/jeanfrancoisgratton/gitoperationslib"
-	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
-	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	hfp "github.com/jeanfrancoisgratton/helperFunctions/v6/password"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v6/terminalfx"
 )
 
 // EditUser only sends the fields whose flag was explicitly passed; changed is cmd.Flags().Changed
@@ -116,7 +116,7 @@ func editOptionsFromFlags(changed func(string) bool) (gol.EditUserOptions, *cerr
 		}
 		euo.Password = &pw
 	case changed("passwd"):
-		pw := hf.GetPassword("Enter the user's new password: ", shared.DebugMode)
+		pw, _ := hfp.GetPassword("Enter the user's new password: ", shared.DebugMode)
 		euo.Password = &pw
 	}
 
