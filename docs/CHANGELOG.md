@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0] - 2026.12.28
+
+### Changed
+
+- Built on helperFunctions 6.1.0 (from 5.11.0) and go-pretty 6.10.0.
+- **Breaking:** tokens and passwords in `connections.json` are now encrypted with AES-256-GCM and an Argon2id-derived key, instead of the former AES-256-CFB scheme. Secrets saved by an earlier gitclt can no longer be decrypted: re-enter them with `gitclt conn edit <name>`, or replace them in the file with their plain-text value, which the next save encrypts with the new scheme.
+- A secret stored in plain text in `connections.json` is recognized by the failed decryption itself (an authenticated cipher can't decode to garbage), instead of by recovering from a panic and checking that the result is printable.
+- `conn add` stops with an error when the API token or password prompt can't read from the terminal, instead of carrying on with an empty value.
+
 ## [1.12.1] - 2026.12.23
 
 ### Changed
