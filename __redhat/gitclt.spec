@@ -55,6 +55,10 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Mon Dec 28 2026 Binary package builder <builder@famillegratton.net> 1.13.0-1
+- fully migrated to helperFunctions/v6
+- chore: update changelog for 1.12.1-1
+
 * Wed Dec 23 2026 Binary package builder <builder@famillegratton.net> 1.12.1-1
 - minor gitlab fixes
 - version bump to trigger ci/cd
